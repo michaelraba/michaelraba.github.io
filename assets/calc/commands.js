@@ -1,0 +1,445 @@
+/* commands.js — Emacs Calc keymap and key dispatcher.
+ * Keys are Emacs-style strings: "a", "A", "RET", "DEL", "TAB", "SPC", "ESC", "C-k", "M-RET", "M-TAB".
+ * No DOM here: the UI passes in a small `ui` object, so key sequences can be tested in Node.
+ *
+ * ui = { say(msg, isError), copy(text) → Promise, paste() → Promise<string>,
+ *        showKeyboard(on), toggleTrail(), changed() }
+ */
+(function (root) {
+  'use strict';
+  const E = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.CalcEngine;
+  const { CalcError, isPrime, primeFactors } = E;
+
+  // ---------------------------------------------------------------------
+  // Keymap
+  // ---------------------------------------------------------------------
+  const KEYMAP = {};
+  const COMMANDS = {};   // name → binding, for M-x
+
+  function prefix(key, label) { KEYMAP[key] = { label, prefix: true, map: {} }; }
+
+  // bind('a d', 'calc-derivative', 'd/dx', fn, opts)
+  function bind(seq, name, label, run, opts = {}) {
+    const keys = seq.split(' ');
+    let map = KEYMAP;
+    for (const k of keys.slice(0, -1)) map = map[k].map;
+    const b = { name, label, run, keys: seq, ...opts };
+    map[keys[keys.length - 1]] = b;
+    if (!COMMANDS[name]) COMMANDS[name] = b;
+  }
+
+  const op = (fname) => (d) => d.calc.apply(fname, d.takeKeep());
+  const say = (d, msg) => d.ui.say(msg);
+
+  // Ask for a variable, defaulting to the formula's only variable (Calc does the same).
+  function withVar(d, label, fn) {
+    const vars = d.calc.formulaVars();
+    if (vars.length === 1) return fn(vars[0]);
+    d.ask(`${label}: `, (v) => fn(v.trim()), { initial: vars[0] || 'x', complete: vars });
+  }
+  const varNames = (d) => Object.keys(d.calc.vars);
+
+  prefix('a', 'algebra');
+  prefix('d', 'display');
+  prefix('m', 'modes');
+  prefix('s', 'store');
+  prefix('r', 'recall');
+  prefix('f', 'func');
+  prefix('k', 'comb');
+  prefix('c', 'convert');
+  prefix('t', 'trail');
+
+  // --- arithmetic ---
+  bind('+', 'calc-plus', '+', op('add'));
+  bind('-', 'calc-minus', '−', op('sub'));
+  bind('*', 'calc-times', '×', op('mul'));
+  bind('/', 'calc-divide', '÷', op('div'));
+  bind('^', 'calc-power', 'yˣ', op('pow'));
+  bind('%', 'calc-mod', 'mod', op('mod'));
+  bind('\\', 'calc-idiv', 'idiv', op('idiv'));
+  bind('&', 'calc-inv', '1/x', op('inv'));
+  bind('n', 'calc-change-sign', '±', (d) => (d.keep ? op('neg')(d) : d.calc.negate()));
+  bind('Q', 'calc-sqrt', '√', op('sqrt'));
+  bind('A', 'calc-abs', '|x|', op('abs'));
+  bind('!', 'calc-factorial', 'n!', op('fact'));
+  bind('F', 'calc-floor', 'floor', op('floor'));
+  bind('R', 'calc-round', 'round', op('round'));
+  bind('S', 'calc-sin', 'sin', op('sin'));
+  bind('C', 'calc-cos', 'cos', op('cos'));
+  bind('T', 'calc-tan', 'tan', op('tan'));
+  bind('L', 'calc-ln', 'ln', op('ln'));
+  bind('E', 'calc-exp', 'eˣ', op('exp'));
+  bind('B', 'calc-log', 'log_b', op('log'));
+  bind('P', 'calc-pi', 'π', (d) => {
+    const name = d.calc.flags.H ? 'e' : 'pi';
+    d.calc.flags = { I: false, H: false };
+    d.calc.push(d.calc.mode.symbolic ? { k: 'var', v: name } : E.CONSTANTS[name]);
+  });
+
+  // --- flags ---
+  bind('I', 'calc-inverse', 'Inv', (d) => { d.calc.flags.I = !d.calc.flags.I; }, { keepFlags: true });
+  bind('H', 'calc-hyperbolic', 'Hyp', (d) => { d.calc.flags.H = !d.calc.flags.H; }, { keepFlags: true });
+  bind('K', 'calc-keep-args', 'Keep', (d) => { d.keep = !d.keep; }, { keepFlags: true });
+
+  // --- stack ---
+  bind('RET', 'calc-enter', 'enter', (d, n) => d.calc.enter(n ?? 1));
+  bind('SPC', 'calc-enter', 'enter', (d, n) => d.calc.enter(n ?? 1));
+  bind('DEL', 'calc-pop', 'drop', (d, n) => d.calc.drop(n ?? 1));
+  bind('TAB', 'calc-roll-down', 'swap', (d, n) => d.calc.rollDown(n ?? 2));
+  bind('M-TAB', 'calc-roll-up', 'roll↑', (d, n) => d.calc.rollUp(n ?? 3));
+  bind('C-j', 'calc-over', 'over', (d, n) => d.calc.over(n ?? 2));
+  bind('M-RET', 'calc-last-args', 'last args', (d) => d.calc.pushLastArgs());
+  bind('U', 'calc-undo', 'undo', (d) => d.calc.undo(), { noTrail: true });
+  bind('C-_', 'calc-undo', 'undo', (d) => d.calc.undo(), { noTrail: true });
+  bind('D', 'calc-redo', 'redo', (d) => d.calc.redo(), { noTrail: true });
+
+  // --- entry, editing, evaluation ---
+  bind("'", 'calc-algebraic-entry', 'alg', (d) => d.ask('Algebraic: ', (s) => d.calc.algebraic(s)));
+  bind('`', 'calc-edit', 'edit', (d) => d.ask('Edit: ', (s) => d.calc.editTop(s), { initial: d.calc.exact(d.calc.top()) }));
+  bind('=', 'calc-evaluate', 'eval', (d) => d.calc.evalVars());
+  bind('N', 'calc-eval-num', 'N', (d) => d.calc.evalNumeric());
+
+  // --- kill / yank / copy (C-k, C-y, M-w) ---
+  bind('C-k', 'calc-kill', 'kill', (d) => {
+    const t = d.calc.top();
+    d.killRing.push(t);
+    d.ui.copy(d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t));
+    d.calc.drop(1);
+  });
+  bind('M-w', 'calc-copy-as-kill', 'copy', (d) => {
+    const t = d.calc.top();
+    d.killRing.push(t);
+    const text = d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t);
+    d.ui.copy(text);
+    say(d, `Copied ${text}`);
+  });
+  bind('C-y', 'calc-yank', 'yank', (d) => {
+    const fallback = () => {
+      if (!d.killRing.length) throw new CalcError('Nothing to yank');
+      d.calc.push(d.killRing[d.killRing.length - 1]);
+    };
+    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(text.trim()) : fallback()), fallback);
+  });
+
+  // --- misc ---
+  bind('x', 'calc-execute-extended-command', 'M-x', (d) => d.mx());
+  bind('M-x', 'calc-execute-extended-command', 'M-x', (d) => d.mx());
+  bind('q', 'calc-quit', 'hide', (d) => d.ui.showKeyboard(false), { noTrail: true });
+  bind('?', 'calc-help', 'help', (d) => say(d,
+    'Prefixes: a algebra · d display · m modes · s store · r recall · f functions · k combinatorics · c convert · t trail. ' +
+    "' formula · = eval · N numeric · U undo · C-u n arg · M-x command"), { noTrail: true });
+  bind('p', 'calc-precision', 'prec', (d, n) => {
+    const set = (v) => { const p = parseInt(v, 10); if (!(p >= 1 && p <= 17)) throw new CalcError('Precision must be 1–17'); d.calc.mode.prec = p; d.calc.mode.fmt = 'norm'; };
+    if (n != null) set(n); else d.ask('Precision: ', set, { initial: String(d.calc.mode.prec) });
+  });
+
+  // --- a: algebra ---
+  bind('a s', 'calc-simplify', 'simplify', (d) => d.calc.simplifyTop());
+  bind('a e', 'calc-simplify-extended', 'simplify', (d) => d.calc.simplifyTop());
+  bind('a x', 'calc-expand', 'expand', (d) => d.calc.expandTop());
+  bind('a c', 'calc-collect', 'collect', (d) => withVar(d, 'Collect terms involving', (v) => d.calc.collectTop(v)));
+  bind('a d', 'calc-derivative', 'd/dx', (d) => withVar(d, 'Differentiate with respect to', (v) => d.calc.differentiate(v)));
+  bind('a i', 'calc-integral', '∫ dx', (d) => withVar(d, 'Integration variable', (v) => d.calc.integrateTop(v)));
+  bind('a I', 'calc-num-integral', '∫ₐᵇ num', (d) => {
+    const v0 = d.calc.formulaVars()[0] || 'x';
+    d.ask('Integrate — variable, from, to: ', (s) => {
+      const [v, a, b] = s.split(',').map((t) => t.trim());
+      if (b === undefined) throw new CalcError('Type: variable, from, to   (e.g. x, 0, 1)');
+      d.calc.integrateNumericTop(v, d.calc.numberFrom(a), d.calc.numberFrom(b));
+    }, { initial: `${v0}, 0, 1` });
+  });
+  bind('a S', 'calc-solve-for', 'solve', (d) => {
+    const all = d.calc.flags.H;
+    d.calc.flags = { I: false, H: false };
+    withVar(d, 'Variable to solve for', (v) => {
+      const n = d.calc.solveTop(v, all);
+      if (n > 1 && !all) say(d, `${n} solutions — use H a S to get all of them`);
+    });
+  });
+  bind('a P', 'calc-poly-roots', 'poly roots', (d) => withVar(d, 'Polynomial roots in', (v) => {
+    const { real, complex } = d.calc.polyRootsTop(v);
+    say(d, `${real.length} real root${real.length === 1 ? '' : 's'}${complex ? `, ${complex} complex (not shown)` : ''}`);
+  }));
+  bind('a R', 'calc-find-root', 'root', (d) => {
+    const v0 = d.calc.formulaVars()[0];
+    if (!v0) throw new CalcError('Put a formula like x^2 - 2 on the stack first');
+    d.ask('Root — variable, initial guess: ', (s) => {
+      const [v, g] = s.split(',').map((t) => t.trim());
+      const r = d.calc.findRoot(v, g ? d.calc.numberFrom(g) : 1);
+      say(d, `${v} = ${d.calc.format(r)}`);
+    }, { initial: `${v0}, 1` });
+  });
+  bind('a b', 'calc-substitute', 'subst', (d) => {
+    d.ask('Substitute old: ', (oldSrc) => {
+      d.ask(`Substitute new for ${oldSrc}: `, (newSrc) => d.calc.substituteTop(oldSrc, newSrc));
+    }, { initial: d.calc.formulaVars()[0] || '' });
+  });
+
+  // --- d: display ---
+  const setFmt = (fmt, label) => (d, n) => {
+    const m = d.calc.mode;
+    const done = (v) => {
+      const k = parseInt(v, 10);
+      if (!(k >= 0 && k <= 15)) throw new CalcError('Digits must be 0–15');
+      m.fmt = fmt; m.digits = k;
+    };
+    if (n != null) done(n);
+    else if (fmt === 'fix') d.ask(`${label} digits: `, done, { initial: String(m.digits) });
+    else done(Math.min(15, m.prec - 1));
+  };
+  bind('d n', 'calc-normal-notation', 'normal', (d, n) => {
+    const m = d.calc.mode;
+    m.fmt = 'norm';
+    if (n != null) m.prec = Math.min(17, Math.max(1, n));
+  });
+  bind('d f', 'calc-fix-notation', 'fix', setFmt('fix', 'Fix'));
+  bind('d s', 'calc-sci-notation', 'sci', setFmt('sci', 'Sci'));
+  bind('d e', 'calc-eng-notation', 'eng', setFmt('eng', 'Eng'));
+  bind('d g', 'calc-group-digits', 'group 1,000', (d) => { d.calc.mode.group = !d.calc.mode.group; });
+  bind('d N', 'calc-normal-language', 'normal lang', (d) => { d.calc.mode.lang = 'normal'; });
+  bind('d L', 'calc-latex-language', 'LaTeX', (d) => { d.calc.mode.lang = 'latex'; say(d, 'LaTeX language mode — M-w copies LaTeX'); });
+  bind('d T', 'calc-tex-language', 'TeX', (d) => { d.calc.mode.lang = 'latex'; });
+  bind('d B', 'calc-big-language', 'Big', (d) => { d.calc.mode.lang = 'big'; });
+  bind('d SPC', 'calc-refresh', 'refresh', () => {});
+
+  // --- m: modes ---
+  bind('m d', 'calc-degrees-mode', 'degrees', (d) => { d.calc.mode.angle = 'deg'; });
+  bind('m r', 'calc-radians-mode', 'radians', (d) => { d.calc.mode.angle = 'rad'; });
+  bind('m s', 'calc-symbolic-mode', 'symbolic', (d) => {
+    d.calc.mode.symbolic = !d.calc.mode.symbolic;
+    say(d, d.calc.mode.symbolic ? 'Symbolic mode: sqrt(2), pi stay exact — N gives numbers' : 'Numeric mode');
+  });
+  bind('m m', 'calc-save-modes', 'save', (d) => say(d, 'Modes are saved automatically'));
+
+  // --- s: store, r: recall ---
+  bind('s s', 'calc-store', 'store', (d) => d.ask('Store: ', (v) => d.calc.store(v.trim(), false), { complete: varNames(d) }));
+  bind('s t', 'calc-store-into', 'store & pop', (d) => d.ask('Store into: ', (v) => d.calc.store(v.trim(), true), { complete: varNames(d) }));
+  bind('s r', 'calc-recall', 'recall', (d) => d.ask('Recall: ', (v) => d.calc.recall(v.trim()), { complete: varNames(d) }));
+  bind('s u', 'calc-unstore', 'unstore', (d) => d.ask('Unstore: ', (v) => d.calc.unstore(v.trim()), { complete: varNames(d) }));
+  bind('s x', 'calc-store-exchange', 'exchange', (d) => d.ask('Exchange with: ', (v) => d.calc.exchange(v.trim()), { complete: varNames(d) }));
+  bind('s v', 'calc-list-variables', 'list vars', (d) => {
+    const e = Object.entries(d.calc.vars);
+    say(d, e.length ? e.map(([k, v]) => `${k} = ${d.calc.format(v)}`).join('   ') : 'No stored variables');
+  }, { noTrail: true });
+  for (let i = 0; i <= 9; i++) {
+    bind(`s ${i}`, `calc-store-q${i}`, `→q${i}`, (d) => d.calc.store(`q${i}`, false));
+    bind(`r ${i}`, `calc-recall-q${i}`, `q${i}`, (d) => d.calc.recall(`q${i}`));
+  }
+
+  // --- f: functions ---
+  bind('f h', 'calc-hypot', 'hypot', op('hypot'));
+  bind('f n', 'calc-min', 'min', op('min'));
+  bind('f x', 'calc-max', 'max', op('max'));
+  bind('f g', 'calc-gamma', 'Γ', op('gamma'));
+  bind('f T', 'calc-arctan2', 'atan2', op('atan2'));
+  bind('f e', 'calc-erf', 'erf', op('erf'));
+  bind('f c', 'calc-ceiling', 'ceil', op('ceil'));
+  bind('f t', 'calc-trunc', 'trunc', op('trunc'));
+
+  // --- k: combinatorics ---
+  bind('k c', 'calc-choose', 'nCr', op('choose'));
+  bind('k g', 'calc-gcd', 'gcd', op('gcd'));
+  bind('k l', 'calc-lcm', 'lcm', op('lcm'));
+  bind('k p', 'calc-prime-test', 'prime?', (d) => {
+    const t = d.calc.top();
+    say(d, `${d.calc.format(t)} is ${isPrime(t) ? '' : 'not '}prime`);
+  }, { noTrail: true });
+  bind('k f', 'calc-prime-factors', 'factors', (d) => {
+    const t = d.calc.top();
+    say(d, `${d.calc.format(t)} = ${primeFactors(t).join(' · ')}`);
+  }, { noTrail: true });
+  bind('k r', 'calc-random', 'random', (d) => {
+    d.calc.transact(() => {
+      d.calc.commitEntry();
+      const m = d.calc.stack.pop();
+      if (!(typeof m === 'number')) throw new CalcError('random: number needed');
+      d.calc.stack.push(Number.isInteger(m) && m > 0 ? Math.floor(Math.random() * m) : Math.random() * m);
+    });
+  });
+
+  // --- c: convert ---
+  bind('c d', 'calc-to-degrees', 'r→deg', op('deg'));
+  bind('c r', 'calc-to-radians', 'd→rad', op('rad'));
+  bind('c f', 'calc-float', 'float', (d) => d.calc.evalNumeric());
+
+  // --- t: trail ---
+  bind('t d', 'calc-trail-display', 'show trail', (d) => d.ui.toggleTrail(), { noTrail: true });
+
+  // GUI-only helpers (no Calc key; reachable through M-x and the keypad)
+  COMMANDS['calc-reset'] = { name: 'calc-reset', label: 'reset', noTrail: true, run: (d) =>
+    d.ask('Clear stack, variables and modes? (yes or no) ', (a) => {
+      if (/^y/i.test(a.trim())) { d.calc.reset(); d.trail.length = 0; say(d, 'Reset'); }
+    }) };
+  COMMANDS['calc-toggle-angle'] = { name: 'calc-toggle-angle', label: 'Deg/Rad', noTrail: true,
+    run: (d) => { d.calc.toggleAngle(); } };
+
+  // ---------------------------------------------------------------------
+  // Dispatcher: turns key presses into commands, like Emacs' command loop
+  // ---------------------------------------------------------------------
+  class Dispatcher {
+    constructor(calc, ui) {
+      this.calc = calc;
+      this.ui = ui;
+      this.seq = [];           // keys of a pending prefix, e.g. ['a']
+      this.map = KEYMAP;       // keymap the next key is looked up in
+      this.arg = null;         // numeric prefix argument as typed ("3", "-", "")
+      this.argActive = false;  // collecting digits after C-u
+      this.keep = false;       // K
+      this.mini = null;        // active minibuffer prompt
+      this.trail = [];
+      this.killRing = [];
+      this.message = '';
+      this.error = false;
+    }
+
+    // --- public: one key press ---
+    feed(key) {
+      try {
+        const r = this.handle(key);
+        if (r && typeof r.then === 'function') r.then(() => this.ui.changed(), (e) => this.fail(e));
+      } catch (err) {
+        this.fail(err);
+      }
+      this.ui.changed();
+    }
+    fail(err) {
+      this.resetPrefix();
+      if (err instanceof CalcError) this.ui.say(err.message, true);
+      else { this.ui.say('Error: ' + err.message, true); console.error(err); }
+      this.ui.changed();
+    }
+    // Text from the keypad while a prompt is open (e.g. "sin(").
+    insertText(text) { if (this.mini) { this.mini.text += text; this.ui.changed(); } }
+
+    // What the UI should show
+    get pending() { return this.seq.length ? { keys: this.seq.join(' '), map: this.map } : null; }
+    get argString() { return this.argActive || this.arg != null ? `C-u ${this.arg || ''}`.trim() : ''; }
+    // Caption for a key in the current context (the keyboard shows these on each key)
+    lookup(key) { return this.mini ? null : this.map[key] || null; }
+
+    resetPrefix() { this.seq = []; this.map = KEYMAP; this.arg = null; this.argActive = false; }
+    takeKeep() { const k = this.keep; this.keep = false; return k; }
+
+    ask(prompt, done, opts = {}) {
+      this.mini = { prompt, text: opts.initial || '', done, complete: opts.complete || null, hint: opts.hint || '' };
+      this.ui.showKeyboard(true);
+    }
+    mx() {
+      const names = Object.keys(COMMANDS).sort();
+      this.ask('M-x ', (name) => {
+        name = name.trim();
+        const b = COMMANDS[name] || COMMANDS['calc-' + name];
+        if (!b) throw new CalcError(`No command ${name}`);
+        return this.exec(b, name);
+      }, { initial: 'calc-', complete: names });
+    }
+    runCommand(name) {
+      try {
+        const r = this.exec(COMMANDS[name], name);
+        if (r && typeof r.then === 'function') r.then(() => this.ui.changed(), (e) => this.fail(e));
+      } catch (err) { this.fail(err); }
+      this.ui.changed();
+    }
+
+    handle(key) {
+      if (this.mini) return this.miniKey(key);
+      if (key === 'C-g' || key === 'ESC') {
+        const had = this.seq.length || this.argActive || this.calc.entry;
+        this.resetPrefix(); this.calc.entry = ''; this.keep = false; this.calc.flags = { I: false, H: false };
+        if (had) this.ui.say('Quit');
+        return null;
+      }
+
+      // Numeric prefix argument: C-u 3, C-u -, M-3
+      if (key === 'C-u') { this.argActive = true; this.arg = ''; return null; }
+      const metaDigit = /^M-(\d)$/.exec(key);
+      if (metaDigit) { this.argActive = true; this.arg = (this.arg || '') + metaDigit[1]; return null; }
+      if (this.argActive) {
+        if (/^\d$/.test(key) || (key === '-' && this.arg === '')) { this.arg += key; return null; }
+        this.argActive = false;
+      }
+
+      // Number entry (only outside a prefix): digits, '.', '_' for minus, 'e' for exponent
+      const c = this.calc;
+      if (!this.seq.length) {
+        if (/^\d$/.test(key) || key === '.') { c.typeChar(key); return null; }
+        if (key === '_') { if (c.entry) c.negateEntry(); else c.entry = '-'; return null; }
+        if (key === 'e') { c.typeChar('e'); return null; }
+        if (c.entry) {
+          if (key === 'DEL') { c.entry = c.entry.slice(0, -1); return null; }
+          if (key === 'n') { c.negateEntry(); return null; }
+        }
+      }
+
+      const b = this.map[key];
+      if (!b) {
+        const keys = [...this.seq, key].join(' ');
+        this.resetPrefix();
+        throw new CalcError(`${keys} is undefined`);
+      }
+      if (b.prefix) { this.seq.push(key); this.map = b.map; return null; }
+      const keys = [...this.seq, key].join(' ');
+      return this.exec(b, keys);
+    }
+
+    exec(b, keys) {
+      const raw = this.arg;
+      this.resetPrefix();
+      let n = null;
+      if (raw != null) n = raw === '' ? 4 : raw === '-' ? -1 : parseInt(raw, 10);   // like Emacs: bare C-u = 4
+      const c = this.calc;
+      if (!b.keepFlags && c.entry) {
+        c.transact(() => c.commitEntry());
+        this.trail.push({ tag: '', value: c.stack[c.stack.length - 1] });
+        if (b.name === 'calc-enter' && n == null) return null;   // RET just finishes the number
+      }
+
+      const before = c.stack.length ? c.stack[c.stack.length - 1] : undefined;
+      const lenBefore = c.stack.length;
+      const finish = () => {
+        if (!b.keepFlags) { c.flags = { I: false, H: false }; if (b.name !== 'calc-keep-args') this.keep = false; }
+        const after = c.stack.length ? c.stack[c.stack.length - 1] : undefined;
+        if (!b.noTrail && c.stack.length && (after !== before || c.stack.length !== lenBefore)) {
+          this.trail.push({ tag: b.label || keys, value: after });
+          if (this.trail.length > 500) this.trail.shift();
+        }
+      };
+      const r = b.run(this, n);
+      if (r && typeof r.then === 'function') return r.then(finish);
+      finish();
+      return r;
+    }
+
+    // --- minibuffer editing ---
+    miniKey(key) {
+      const m = this.mini;
+      if (key === 'C-g' || key === 'ESC') { this.mini = null; this.ui.say('Quit'); return null; }
+      if (key === 'RET') {
+        this.mini = null;
+        return m.done(m.text);   // done may open another prompt (a b asks twice)
+      }
+      if (key === 'DEL') { m.text = m.text.slice(0, -1); return null; }
+      if (key === 'SPC') { m.text += ' '; return null; }
+      if (key === 'C-a' || key === 'C-k') { if (key === 'C-k') m.text = ''; return null; }
+      if (key === 'C-u') { m.text = ''; return null; }
+      if (key === 'TAB' && m.complete) {
+        const hits = m.complete.filter((s) => s.startsWith(m.text));
+        if (hits.length === 1) m.text = hits[0];
+        else if (hits.length > 1) {
+          let p = hits[0];
+          for (const h of hits) while (!h.startsWith(p)) p = p.slice(0, -1);
+          m.text = p;
+          this.ui.say(hits.slice(0, 12).join('  ') + (hits.length > 12 ? '  …' : ''));
+        }
+        return null;
+      }
+      if (key === 'C-y') return this.ui.paste().then((t) => { if (this.mini === m) m.text += t || ''; });
+      if ([...key].length === 1) { m.text += key; return null; }
+      return null;   // ignore other chords inside the prompt
+    }
+  }
+
+  const api = { KEYMAP, COMMANDS, Dispatcher };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.CalcCommands = api;
+})(typeof window !== 'undefined' ? window : globalThis);

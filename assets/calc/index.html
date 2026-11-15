@@ -16,33 +16,30 @@
 </head>
 <body>
   <main id="app">
-    <section id="stack" aria-label="Stack" aria-live="polite"></section>
+    <section id="stack-wrap">
+      <div id="stack" aria-label="Stack" aria-live="polite"></div>
+      <div id="trail" hidden></div>
+    </section>
 
-    <!-- Emacs-style mode line + echo area / minibuffer -->
+    <!-- Emacs-style mode line (tap to toggle the keyboard) + echo area / minibuffer -->
     <div id="modeline">
       <span class="buf">*Calc*</span>
       <span id="mode"></span>
       <span id="flags"></span>
-      <span id="layer-name"></span>
+      <span id="arg"></span>
+      <span id="side"></span>
     </div>
-    <div id="minibuffer" aria-live="polite"></div>
+    <div id="echo" aria-live="polite"></div>
 
-    <section id="keypad" aria-label="Keypad"></section>
+    <section id="pad">
+      <div id="keypad" aria-label="Calculator keypad"></div>
+      <div id="kbd" aria-label="Emacs keyboard"></div>
+    </section>
   </main>
 
-  <div id="prompt-overlay" hidden>
-    <form id="prompt-form" autocomplete="off">
-      <label id="prompt-label" for="prompt-input">Algebraic:</label>
-      <input id="prompt-input" type="text" autocapitalize="off" autocorrect="off"
-             spellcheck="false" enterkeyhint="done">
-      <div class="prompt-buttons">
-        <button type="button" id="prompt-cancel">Cancel</button>
-        <button type="submit">Enter</button>
-      </div>
-    </form>
-  </div>
-
   <script src="engine.js"></script>
+  <script src="commands.js"></script>
+  <script src="keyboard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

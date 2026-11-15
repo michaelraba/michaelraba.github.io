@@ -1,172 +1,252 @@
-/* app.js — UI for the Calc PWA: stack display, keypad layers, gestures, keyboard, persistence. */
+/* app.js — UI glue: stack display, mode line, echo area / minibuffer / which-key,
+ * calculator keypad, full Emacs keyboard (swipe in from the left edge), trail, persistence.
+ */
 (function () {
   'use strict';
-  const { Calc, CalcError } = window.CalcEngine;
+  const { Calc } = window.CalcEngine;
+  const { Dispatcher, KEYMAP } = window.CalcCommands;
   const STORAGE_KEY = 'pocket-calc-state-v1';
 
-  const calc = new Calc(loadState());
-  let layer = 'main';
-  let messageTimer = null;
+  const $ = (id) => document.getElementById(id);
+  const stackEl = $('stack'), trailEl = $('trail'), echoEl = $('echo'), padEl = $('pad');
+  const keypadEl = $('keypad'), kbdEl = $('kbd');
+  const modeEl = $('mode'), flagsEl = $('flags'), argEl = $('arg'), sideEl = $('side');
 
-  // ---------- keypad layouts ----------
-  // l: label (string, or {n, I, H, IH} to follow the Inverse/Hyperbolic flags)
-  // a: action, c: css class, span: grid columns
+  // ---------- state ----------
+  const calc = new Calc(loadState());
+  let layer = 'main';          // keypad layer
+  let kbdOn = false;           // full keyboard showing
+  let kbdAuto = false;         // keyboard was opened by a prompt and should close with it
+  let trailOn = false;
+  let message = '', messageIsError = false, messageTimer = null;
+
+  const ui = {
+    say(msg, isError) {
+      message = msg; messageIsError = !!isError;
+      clearTimeout(messageTimer);
+      messageTimer = setTimeout(() => { message = ''; render(); }, isError ? 5000 : 4000);
+    },
+    copy(text) { return navigator.clipboard ? navigator.clipboard.writeText(text).catch(() => {}) : Promise.resolve(); },
+    paste() { return navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('no clipboard')); },
+    showKeyboard(on) {
+      if (on && !kbdOn) kbdAuto = !!disp.mini;
+      if (!on) kbdAuto = false;
+      kbdOn = on;
+    },
+    toggleTrail() { trailOn = !trailOn; },
+    changed() { render(); saveState(); },
+  };
+  const disp = new Dispatcher(calc, ui);
+
+  // ---------- calculator keypad ----------
+  // keys: Emacs keys to feed; text: what to insert while a prompt is open; layer: switch keypad layer;
+  // cmd: run a named command; flag: highlight when that flag is on.
+  const k = (l, keys, extra = {}) => ({ l, keys: keys.split(' '), ...extra });
+  const BACK = { l: '◂ back', layer: 'main', c: 'prefix' };
+  const IKEY = k('I', 'I', { c: 'flag', flag: 'I', text: null });
+  const HKEY = k('H', 'H', { c: 'flag', flag: 'H', text: null });
   const LAYERS = {
     main: [
-      [{ l: 'I', a: 'flag:I', c: 'flag' }, { l: 'H', a: 'flag:H', c: 'flag' }, { l: "' alg", a: 'alg', c: 'fn' },
-       { l: 'a…', a: 'layer:a', c: 'prefix' }, { l: 'undo', a: 'undo', c: 'fn' }],
-      [{ l: 'f…', a: 'layer:f', c: 'prefix' }, { l: 't…', a: 'layer:t', c: 'prefix' },
-       { l: 's…', a: 'layer:s', c: 'prefix' }, { l: 'm…', a: 'layer:m', c: 'prefix' }, { l: '⌫', a: 'bksp', c: 'fn' }],
-      [{ l: '7', a: 'd:7' }, { l: '8', a: 'd:8' }, { l: '9', a: 'd:9' }, { l: '÷', a: 'op:div', c: 'op' },
-       { l: { n: 'yˣ', I: 'ⁿ√y' }, a: 'op:pow', c: 'op' }],
-      [{ l: '4', a: 'd:4' }, { l: '5', a: 'd:5' }, { l: '6', a: 'd:6' }, { l: '×', a: 'op:mul', c: 'op' },
-       { l: { n: '√x', I: 'x²' }, a: 'op:sqrt', c: 'op' }],
-      [{ l: '1', a: 'd:1' }, { l: '2', a: 'd:2' }, { l: '3', a: 'd:3' }, { l: '−', a: 'op:sub', c: 'op' },
-       { l: '1/x', a: 'op:inv', c: 'op' }],
-      [{ l: '0', a: 'd:0' }, { l: '.', a: '.' }, { l: 'EEX', a: 'eex', c: 'fn' }, { l: '+', a: 'op:add', c: 'op' },
-       { l: '±', a: 'neg', c: 'op' }],
-      [{ l: 'swap', a: 'swap', c: 'fn' }, { l: 'drop', a: 'drop', c: 'fn' },
-       { l: 'ENTER', a: 'enter', c: 'enter', span: 3 }],
-    ],
-    t: [
-      [{ l: 'I', a: 'flag:I', c: 'flag' }, { l: 'H', a: 'flag:H', c: 'flag' }, { l: 'π', a: 'const:pi', c: 'fn' },
-       { l: 'Deg/Rad', a: 'angle', c: 'fn' }, { l: '◂ back', a: 'back', c: 'prefix' }],
-      [{ l: { n: 'sin', I: 'asin', H: 'sinh', IH: 'asinh' }, a: 'op:sin', c: 'op' },
-       { l: { n: 'cos', I: 'acos', H: 'cosh', IH: 'acosh' }, a: 'op:cos', c: 'op' },
-       { l: { n: 'tan', I: 'atan', H: 'tanh', IH: 'atanh' }, a: 'op:tan', c: 'op' },
-       { l: 'atan2', a: 'op:atan2', c: 'op' }, { l: 'hypot', a: 'op:hypot', c: 'op' }],
-      [{ l: 'r→deg', a: 'op:deg', c: 'op' }, { l: 'd→rad', a: 'op:rad', c: 'op' }],
-    ],
-    f: [
-      [{ l: 'I', a: 'flag:I', c: 'flag' }, { l: 'H', a: 'flag:H', c: 'flag' },
-       { l: { n: 'ln', I: 'eˣ', H: 'log₁₀', IH: '10ˣ' }, a: 'op:ln', c: 'op' },
-       { l: { n: 'eˣ', I: 'ln', H: '10ˣ', IH: 'log₁₀' }, a: 'op:exp', c: 'op' }, { l: '◂ back', a: 'back', c: 'prefix' }],
-      [{ l: 'log_b', a: 'op:log', c: 'op' }, { l: 'n!', a: 'op:fact', c: 'op' }, { l: 'Γ', a: 'op:gamma', c: 'op' },
-       { l: 'nCr', a: 'op:choose', c: 'op' }, { l: 'mod', a: 'op:mod', c: 'op' }],
-      [{ l: '|x|', a: 'op:abs', c: 'op' }, { l: 'floor', a: 'op:floor', c: 'op' }, { l: 'ceil', a: 'op:ceil', c: 'op' },
-       { l: 'round', a: 'op:round', c: 'op' }, { l: 'e', a: 'const:e', c: 'fn' }],
-    ],
-    s: [
-      [{ l: 'dup', a: 'dup', c: 'fn' }, { l: 'over', a: 'over', c: 'fn' }, { l: 'swap', a: 'swap', c: 'fn' },
-       { l: 'drop', a: 'drop', c: 'fn' }, { l: '◂ back', a: 'back', c: 'prefix' }],
-      [{ l: 'roll↓', a: 'rolld', c: 'fn' }, { l: 'roll↑', a: 'rollu', c: 'fn' }, { l: 'clear', a: 'clear', c: 'danger' },
-       { l: 'copy', a: 'copy', c: 'fn' }, { l: 'paste', a: 'paste', c: 'fn' }],
-      [{ l: 'sto', a: 'sto', c: 'op' }, { l: 'sto+pop', a: 'stopop', c: 'op' }, { l: 'rcl', a: 'rcl', c: 'op' },
-       { l: 'vars', a: 'vars', c: 'fn' }, { l: 'redo', a: 'redo', c: 'fn' }],
+      [IKEY, HKEY, k("' alg", "'", { c: 'fn' }), { l: 'a…', layer: 'a', c: 'prefix' }, k('undo', 'U', { c: 'fn', text: null })],
+      [{ l: 'f…', layer: 'f', c: 'prefix' }, { l: 't…', layer: 't', c: 'prefix' }, { l: 's…', layer: 's', c: 'prefix' },
+       { l: 'm…', layer: 'm', c: 'prefix' }, k('⌫', 'DEL', { c: 'fn' })],
+      [k('7', '7', { c: 'num' }), k('8', '8', { c: 'num' }), k('9', '9', { c: 'num' }), k('÷', '/', { c: 'op' }),
+       k({ n: 'yˣ', I: 'ⁿ√y' }, '^', { c: 'op' })],
+      [k('4', '4', { c: 'num' }), k('5', '5', { c: 'num' }), k('6', '6', { c: 'num' }), k('×', '*', { c: 'op' }),
+       k({ n: '√x', I: 'x²' }, 'Q', { c: 'op', text: 'sqrt(' })],
+      [k('1', '1', { c: 'num' }), k('2', '2', { c: 'num' }), k('3', '3', { c: 'num' }), k('−', '-', { c: 'op' }),
+       k('1/x', '&', { c: 'op', text: '1/' })],
+      [k('0', '0', { c: 'num' }), k('.', '.', { c: 'num' }), k('EEX', 'e', { c: 'fn' }), k('+', '+', { c: 'op' }),
+       k('±', 'n', { c: 'op', text: '-' })],
+      [k('swap', 'TAB', { c: 'fn' }), k('drop', 'DEL', { c: 'fn' }), k('ENTER', 'RET', { c: 'enter', span: 3 })],
     ],
     a: [
-      [{ l: '= eval', a: 'evalv', c: 'op' }, { l: 'simp', a: 'simp', c: 'op' }, { l: 'd/dx', a: 'deriv', c: 'op' },
-       { l: 'root', a: 'root', c: 'op' }, { l: '◂ back', a: 'back', c: 'prefix' }],
-      [{ l: 'x', a: 'var:x', c: 'var' }, { l: 'y', a: 'var:y', c: 'var' }, { l: 'z', a: 'var:z', c: 'var' },
-       { l: 't', a: 'var:t', c: 'var' }, { l: "' alg", a: 'alg', c: 'fn' }],
-      [{ l: "Formulas: ' then type x^2 - 2. = plugs in stored variables (s… sto). root finds a zero near a guess.", a: null, c: 'hint', span: 5 }],
+      [k('= eval', '=', { c: 'op', text: '=' }), k('simp', 'a s', { c: 'op' }), k('d/dx', 'a d', { c: 'op' }),
+       k('∫ dx', 'a i', { c: 'op' }), BACK],
+      [k('solve', 'a S', { c: 'op' }), k('expand', 'a x', { c: 'op' }), k('collect', 'a c', { c: 'op' }),
+       k('root', 'a R', { c: 'op' }), k('∫ num', 'a I', { c: 'op' })],
+      [k('x', "' x RET", { c: 'var', text: 'x' }), k('y', "' y RET", { c: 'var', text: 'y' }), k('z', "' z RET", { c: 'var', text: 'z' }),
+       k('subst', 'a b', { c: 'op' }), k('poly roots', 'a P', { c: 'op' })],
+      [{ l: 'Swipe in from the left edge for the full Emacs keyboard (a d, d L, H a S …)', c: 'hint', span: 5 }],
+    ],
+    t: [
+      [IKEY, HKEY, k('π', 'P', { c: 'fn', text: 'pi' }), { l: 'Deg/Rad', cmd: 'calc-toggle-angle', c: 'fn' }, BACK],
+      [k({ n: 'sin', I: 'asin', H: 'sinh', IH: 'asinh' }, 'S', { c: 'op', text: 'sin(' }),
+       k({ n: 'cos', I: 'acos', H: 'cosh', IH: 'acosh' }, 'C', { c: 'op', text: 'cos(' }),
+       k({ n: 'tan', I: 'atan', H: 'tanh', IH: 'atanh' }, 'T', { c: 'op', text: 'tan(' }),
+       k('atan2', 'f T', { c: 'op', text: 'atan2(' }), k('hypot', 'f h', { c: 'op', text: 'hypot(' })],
+      [k('r→deg', 'c d', { c: 'op' }), k('d→rad', 'c r', { c: 'op' })],
+    ],
+    f: [
+      [IKEY, HKEY, k({ n: 'ln', I: 'eˣ', H: 'log₁₀', IH: '10ˣ' }, 'L', { c: 'op', text: 'ln(' }),
+       k({ n: 'eˣ', I: 'ln', H: '10ˣ', IH: 'log₁₀' }, 'E', { c: 'op', text: 'exp(' }), BACK],
+      [k('log_b', 'B', { c: 'op', text: 'log(' }), k('n!', '!', { c: 'op' }), k('Γ', 'f g', { c: 'op', text: 'gamma(' }),
+       k('nCr', 'k c', { c: 'op', text: 'choose(' }), k('mod', '%', { c: 'op' })],
+      [k('|x|', 'A', { c: 'op', text: 'abs(' }), k('floor', 'F', { c: 'op', text: 'floor(' }), k('ceil', 'f c', { c: 'op', text: 'ceil(' }),
+       k('round', 'R', { c: 'op', text: 'round(' }), k('e', 'H P', { c: 'fn', text: 'e' })],
+      [k('erf', 'f e', { c: 'op', text: 'erf(' }), k('gcd', 'k g', { c: 'op', text: 'gcd(' }), k('lcm', 'k l', { c: 'op', text: 'lcm(' }),
+       k('prime?', 'k p', { c: 'fn' }), k('factors', 'k f', { c: 'fn' })],
+    ],
+    s: [
+      [k('dup', 'RET', { c: 'fn' }), k('over', 'C-j', { c: 'fn' }), k('swap', 'TAB', { c: 'fn' }), k('drop', 'DEL', { c: 'fn' }), BACK],
+      [k('roll↓', 'C-u 3 TAB', { c: 'fn' }), k('roll↑', 'M-TAB', { c: 'fn' }), k('clear', 'C-u 0 DEL', { c: 'danger' }),
+       k('copy', 'M-w', { c: 'fn' }), k('paste', 'C-y', { c: 'fn' })],
+      [k('sto', 's s', { c: 'op' }), k('sto+pop', 's t', { c: 'op' }), k('rcl', 's r', { c: 'op' }),
+       k('vars', 's v', { c: 'fn' }), k('redo', 'D', { c: 'fn' })],
+      [k('last args', 'M-RET', { c: 'fn' }), k('keep K', 'K', { c: 'flag', flag: 'K' }), k('edit `', '`', { c: 'fn' }),
+       k('trail', 't d', { c: 'fn' }), k('M-x', 'x', { c: 'fn' })],
     ],
     m: [
-      [{ l: 'Deg/Rad', a: 'angle', c: 'fn' }, { l: 'Norm', a: 'fmt:norm', c: 'fn' }, { l: 'Fix', a: 'fmt:fix', c: 'fn' },
-       { l: 'Sci', a: 'fmt:sci', c: 'fn' }, { l: '◂ back', a: 'back', c: 'prefix' }],
-      [{ l: 'Type digits, then Norm/Fix/Sci to set precision (e.g. 4 Fix).', a: null, c: 'hint', span: 5 }],
-      [{ l: 'reset everything', a: 'reset', c: 'danger', span: 2 }],
+      [k('Deg', 'm d', { c: 'fn' }), k('Rad', 'm r', { c: 'fn' }), k('Symb', 'm s', { c: 'fn' }), k('N num', 'N', { c: 'op' }), BACK],
+      [k('Norm', 'd n', { c: 'fn' }), k('Fix', 'd f', { c: 'fn' }), k('Sci', 'd s', { c: 'fn' }), k('Eng', 'd e', { c: 'fn' }),
+       k('1,000', 'd g', { c: 'fn' })],
+      [k('Normal', 'd N', { c: 'fn' }), k('Big', 'd B', { c: 'fn' }), k('LaTeX', 'd L', { c: 'fn' }),
+       k('precision', 'p', { c: 'fn' }), { l: 'reset', cmd: 'calc-reset', c: 'danger' }],
     ],
   };
-  const LAYER_NAMES = { main: '', a: 'a- algebra', t: 't- trig', f: 'f- functions', s: 's- stack & vars', m: 'm- modes' };
+  const LAYER_NAMES = { main: '', a: 'a- algebra', t: 'trig', f: 'f- functions', s: 's- stack & store', m: 'm- modes & display' };
 
-  // ---------- DOM ----------
-  const $ = (id) => document.getElementById(id);
-  const stackEl = $('stack'), keypadEl = $('keypad'), miniEl = $('minibuffer');
-  const modeEl = $('mode'), flagsEl = $('flags'), layerEl = $('layer-name');
-
-  function labelFor(key) {
-    if (typeof key.l === 'string') return key.l;
+  function keypadLabel(def) {
+    if (typeof def.l === 'string') return def.l;
     const { I, H } = calc.flags;
-    return (I && H && key.l.IH) || (I && !H && key.l.I) || (H && !I && key.l.H) || key.l.n;
+    return (I && H && def.l.IH) || (I && !H && def.l.I) || (H && !I && def.l.H) || def.l.n;
   }
 
+  function pressKeypad(def) {
+    if (def.layer) { layer = def.layer === layer ? 'main' : def.layer; render(); return; }
+    if (def.cmd) { disp.runCommand(def.cmd); return; }
+    if (!def.keys) return;
+    if (disp.mini) {
+      // In a prompt, the keypad types text: digits/operators as themselves, functions as "sin(" …
+      if (def.text !== undefined) { if (def.text !== null) disp.insertText(def.text); return; }
+      if (def.keys.length === 1) { disp.feed(def.keys[0]); return; }
+      return;
+    }
+    def.keys.forEach((key) => disp.feed(key));
+    if (layer !== 'main' && !def.flag) layer = 'main';   // layers are one-shot, like Calc prefixes
+    render();
+  }
+
+  let keypadDefs = [];
   function renderKeypad() {
     const rows = LAYERS[layer];
-    keypadEl.innerHTML = '';
+    keypadDefs = [];
+    const html = [];
     keypadEl.style.gridTemplateRows = `repeat(${rows.length}, 1fr)`;
     keypadEl.dataset.layer = layer;
-    for (const row of rows) {
-      for (const key of row) {
-        const b = document.createElement(key.a ? 'button' : 'div');
-        b.className = 'key ' + (key.c || 'num');
-        b.textContent = labelFor(key);
-        if (key.span) b.style.gridColumn = `span ${key.span}`;
-        if (key.a) {
-          b.type = 'button';
-          b.dataset.action = key.a;
-          if (key.a === 'flag:I' && calc.flags.I) b.classList.add('on');
-          if (key.a === 'flag:H' && calc.flags.H) b.classList.add('on');
-        }
-        keypadEl.appendChild(b);
-      }
+    for (const row of rows) for (const def of row) {
+      const i = keypadDefs.push(def) - 1;
+      const on = (def.flag === 'K' && disp.keep) || (def.flag && calc.flags[def.flag]);
+      const cls = `key ${def.c || 'num'}${on ? ' on' : ''}`;
+      const style = def.span ? ` style="grid-column: span ${def.span}"` : '';
+      html.push(def.c === 'hint'
+        ? `<div class="${cls}"${style}>${esc(keypadLabel(def))}</div>`
+        : `<button type="button" class="${cls}" data-i="${i}"${style}>${esc(keypadLabel(def))}</button>`);
     }
+    keypadEl.innerHTML = html.join('');
   }
+  keypadEl.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-i]');
+    if (!b) return;
+    haptic();
+    pressKeypad(keypadDefs[Number(b.dataset.i)]);
+  });
+
+  // ---------- full keyboard ----------
+  const keyboard = new window.CalcKeyboard(kbdEl, {
+    onKey: (key) => disp.feed(key),
+    caption: (key) => disp.lookup(key),
+    onCalc: () => { ui.showKeyboard(false); render(); },
+    haptic,
+  });
+
+  // ---------- rendering ----------
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function renderStack() {
-    stackEl.innerHTML = '';
     const s = calc.stack;
-    if (!s.length) {
-      const empty = document.createElement('div');
-      empty.className = 'row empty';
-      empty.textContent = '    .';
-      stackEl.appendChild(empty);
-    }
+    const big = calc.mode.lang === 'big';
+    const html = [];
+    if (!s.length) html.push('<div class="row empty">    .</div>');
     s.forEach((v, i) => {
       const level = s.length - i;
-      const row = document.createElement('div');
-      row.className = 'row';
-      row.dataset.level = level;
-      const lvl = document.createElement('span');
-      lvl.className = 'lvl';
-      lvl.textContent = `${level}:`;
-      const val = document.createElement('span');
-      val.className = 'val';
-      val.textContent = calc.format(v);
-      row.append(lvl, val);
-      stackEl.appendChild(row);
+      const val = big ? calc.html(v) : esc(calc.format(v));
+      html.push(`<div class="row${big ? ' big' : ''}" data-level="${level}"><span class="lvl">${level}:</span><span class="val">${val}</span></div>`);
     });
+    stackEl.innerHTML = html.join('');
     stackEl.scrollTop = stackEl.scrollHeight;
+  }
+
+  function renderTrail() {
+    trailEl.hidden = !trailOn;
+    if (!trailOn) return;
+    const rows = disp.trail.slice(-200).map((e) =>
+      `<div class="trow"><span class="ttag">${esc(e.tag)}</span><span class="tval">${esc(calc.format(e.value))}</span></div>`);
+    trailEl.innerHTML = `<div class="thead">*Calc Trail* <span>(t d or tap to close)</span></div>${rows.join('') || '<div class="trow empty">empty</div>'}`;
+    trailEl.scrollTop = trailEl.scrollHeight;
+  }
+
+  function sortKeys(keys) {
+    const rank = (k) => (/^[a-z]$/.test(k) ? 0 : /^[A-Z]$/.test(k) ? 1 : /^\d$/.test(k) ? 2 : 3);
+    return keys.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }
+
+  function renderEcho() {
+    echoEl.classList.remove('error', 'whichkey');
+    const m = disp.mini;
+    if (m) {
+      let hint = '';
+      if (m.complete && m.complete.length) {
+        const hits = m.complete.filter((s) => s.startsWith(m.text)).slice(0, 8);
+        if (hits.length) hint = `<div class="hint">${hits.map(esc).join('  ')}${hits.length === 8 ? '  …' : ''}  · TAB completes</div>`;
+      }
+      echoEl.innerHTML = `<span class="prompt">${esc(m.prompt)}</span><span>${esc(m.text)}</span><span class="cursor"></span>${hint}`;
+      return;
+    }
+    const p = disp.pending;
+    if (p) {
+      echoEl.classList.add('whichkey');
+      const items = sortKeys(Object.keys(p.map)).map((key) => {
+        const b = p.map[key];
+        return `<span class="wk"><b>${esc(key)}</b> ${esc(b.label)}${b.prefix ? '…' : ''}</span>`;
+      });
+      echoEl.innerHTML = `<span class="prompt">${esc(p.keys)}-</span> ${items.join('')}<span class="wk dim"><b>C-g</b> quit</span>`;
+      return;
+    }
+    if (calc.entry) {
+      echoEl.innerHTML = `<span class="prompt">Calc: </span><span>${esc(calc.entry)}</span><span class="cursor"></span>`;
+      return;
+    }
+    echoEl.textContent = message;
+    if (messageIsError && message) echoEl.classList.add('error');
   }
 
   function renderStatus() {
     modeEl.textContent = calc.modeString();
-    flagsEl.textContent = [calc.flags.I && 'Inv', calc.flags.H && 'Hyp'].filter(Boolean).join(' ');
-    layerEl.textContent = LAYER_NAMES[layer];
-    if (calc.entry) {
-      miniEl.innerHTML = '';
-      const p = document.createElement('span'); p.className = 'prompt'; p.textContent = 'Calc: ';
-      const t = document.createElement('span'); t.textContent = calc.entry;
-      const cur = document.createElement('span'); cur.className = 'cursor';
-      miniEl.append(p, t, cur);
-      miniEl.classList.remove('error');
-    } else if (calc.message) {
-      miniEl.textContent = calc.message;
-    } else {
-      miniEl.textContent = '';
-      miniEl.classList.remove('error');
-    }
+    flagsEl.textContent = [calc.flags.I && 'Inv', calc.flags.H && 'Hyp', disp.keep && 'Keep'].filter(Boolean).join(' ');
+    argEl.textContent = disp.argString;
+    sideEl.textContent = kbdOn ? '⌨ emacs' : LAYER_NAMES[layer];
   }
 
-  function render() { renderStack(); renderKeypad(); renderStatus(); }
-
-  function say(msg, isError) {
-    calc.message = msg;
-    miniEl.classList.toggle('error', !!isError);
-    clearTimeout(messageTimer);
-    messageTimer = setTimeout(() => { calc.message = ''; renderStatus(); }, 3000);
+  let prevMini = null;
+  function render() {
+    // A keyboard that a prompt opened closes again when the prompt is done.
+    if (prevMini && !disp.mini && kbdAuto) { kbdOn = false; kbdAuto = false; }
+    prevMini = disp.mini;
+    padEl.classList.toggle('kbd-on', kbdOn);
+    renderStack();
+    renderTrail();
+    renderStatus();
+    renderEcho();
+    if (kbdOn) keyboard.render();
+    renderKeypad();
   }
 
   // ---------- persistence ----------
-  function loadState() {
-    try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; }
-  }
-  function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, calc.serialize()); } catch (_) { /* private mode etc. */ }
-  }
+  function loadState() { try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; } }
+  function saveState() { try { localStorage.setItem(STORAGE_KEY, calc.serialize()); } catch (_) { /* private mode */ } }
 
-  // ---------- haptics ----------
-  // Safari has no navigator.vibrate. On iOS 18+, clicking a <input switch> gives a light haptic tick.
+  // ---------- haptics (iOS 18+: clicking an <input switch> gives a light tick) ----------
   function haptic() {
     try {
       if (navigator.vibrate) { navigator.vibrate(8); return; }
@@ -183,147 +263,39 @@
     } catch (_) { /* best effort */ }
   }
 
-  // ---------- prompt overlay (algebraic entry, variable names) ----------
-  const overlay = $('prompt-overlay'), form = $('prompt-form');
-  const promptLabel = $('prompt-label'), promptInput = $('prompt-input');
-  let promptHandler = null;
-
-  function ask(label, placeholder, handler, initial = '') {
-    promptLabel.textContent = label;
-    promptInput.value = initial;
-    promptInput.placeholder = placeholder || '';
-    promptHandler = handler;
-    overlay.hidden = false;
-    promptInput.focus();   // must run inside the tap handler for iOS to raise the keyboard
-    if (initial) promptInput.setSelectionRange(0, initial.length);
-  }
-  function closePrompt() { overlay.hidden = true; promptHandler = null; promptInput.blur(); }
-
-  form.addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const text = promptInput.value.trim();
-    const handler = promptHandler;
-    closePrompt();
-    if (text && handler) run(() => handler(text));
+  // ---------- gestures ----------
+  // Swipe in from the left edge: toggle the full keyboard.
+  let edge = null;
+  document.addEventListener('pointerdown', (ev) => {
+    edge = ev.clientX < 28 ? { x: ev.clientX, y: ev.clientY } : null;
   });
-  $('prompt-cancel').addEventListener('click', closePrompt);
-  promptInput.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closePrompt(); });
-
-  const varList = () => Object.keys(calc.vars).join(' ') || 'no variables yet';
-
-  // ---------- dispatch ----------
-  function run(fn) {
-    try {
-      fn();
-    } catch (err) {
-      if (err instanceof CalcError) say(err.message, true);
-      else { say('Error: ' + err.message, true); console.error(err); }
+  document.addEventListener('pointermove', (ev) => {
+    if (!edge) return;
+    const dx = ev.clientX - edge.x, dy = ev.clientY - edge.y;
+    if (Math.abs(dy) > 50) { edge = null; return; }
+    if (dx > 60) {
+      edge = null;
+      ui.showKeyboard(!kbdOn);
+      haptic();
+      render();
     }
-    saveState();
-    render();
-  }
-
-  function dispatch(action) {
-    const oneShot = layer !== 'main';   // prefix layers drop back to main after one command, like Calc
-    let stayInLayer = false;
-    const [kind, arg] = action.split(':');
-
-    run(() => {
-      switch (kind) {
-        case 'd': calc.typeChar(arg); break;
-        case '.': calc.typeChar('.'); break;
-        case 'eex': calc.typeChar('e'); break;
-        case 'neg': calc.negate(); break;
-        case 'enter': calc.enter(); break;
-        case 'bksp': calc.backspace(); break;
-        case 'op': calc.apply(arg); break;
-        case 'const': calc.push(window.CalcEngine.CONSTANTS[arg]); break;
-        case 'flag': calc.flags[arg] = !calc.flags[arg]; stayInLayer = true; break;
-        case 'layer': layer = layer === arg ? 'main' : arg; stayInLayer = true; break;
-        case 'back': layer = 'main'; break;
-        case 'undo': calc.undo(); break;
-        case 'redo': calc.redo(); break;
-        case 'swap': calc.swap(); break;
-        case 'drop': calc.entry ? (calc.entry = '') : calc.drop(); break;
-        case 'dup': calc.enter(); break;
-        case 'over': calc.over(); break;
-        case 'rolld': calc.rollDown(); break;
-        case 'rollu': calc.rollUp(); break;
-        case 'clear': calc.clear(); break;
-        case 'angle': calc.toggleAngle(); say(calc.mode.angle === 'deg' ? 'Degrees mode' : 'Radians mode'); break;
-        case 'fmt': calc.setFormat(arg); say(calc.modeString()); break;
-        case 'var': calc.push({ k: 'var', v: arg }); break;
-        case 'evalv': calc.evalVars(); break;
-        case 'simp': calc.simplifyTop(); break;
-        case 'deriv': {
-          const vars = calc.topFormulaVars();
-          if (vars.length === 1) calc.differentiate(vars[0]);
-          else ask('Differentiate with respect to:', vars.join(' ') || 'x', (v) => calc.differentiate(v), vars[0] || 'x');
-          break;
-        }
-        case 'root': {
-          const vars = calc.topFormulaVars();
-          if (!vars.length) throw new CalcError('Put a formula like x^2 - 2 on the stack first');
-          ask('Root — variable, initial guess:', 'x, 1', (text) => {
-            const [name, guessSrc] = text.split(',').map((t) => t.trim());
-            const guess = guessSrc ? calc.numberFrom(guessSrc) : 1;
-            const r = calc.findRoot(name, guess);
-            say(`${name} = ${calc.format(r)}`);
-          }, `${vars[0]}, 1`);
-          break;
-        }
-        case 'alg': ask("Algebraic:", "e.g. x^2 - 2, or 2pi*sqrt($)", (t) => calc.algebraic(t)); break;
-        case 'sto': ask('Store in:', varList(), (n) => { calc.store(n, false); say(`Stored ${n}`); }); break;
-        case 'stopop': ask('Store & pop into:', varList(), (n) => { calc.store(n, true); say(`Stored ${n}`); }); break;
-        case 'rcl': ask('Recall:', varList(), (n) => calc.recall(n)); break;
-        case 'vars': {
-          const entries = Object.entries(calc.vars);
-          say(entries.length ? entries.map(([k, v]) => `${k}=${calc.format(v)}`).join('  ') : 'No variables');
-          break;
-        }
-        case 'copy': {
-          const v = calc.exact(calc.top());
-          navigator.clipboard.writeText(v).then(() => { say('Copied ' + v); renderStatus(); },
-            () => { say('Clipboard unavailable', true); renderStatus(); });
-          break;
-        }
-        case 'paste':
-          navigator.clipboard.readText().then(
-            (t) => run(() => calc.algebraic(t.trim())),
-            () => { say('Clipboard unavailable', true); renderStatus(); });
-          break;
-        case 'reset':
-          if (confirm('Clear the stack, variables and modes?')) {
-            const fresh = new Calc();
-            Object.assign(calc, { stack: [], vars: {}, mode: fresh.mode, entry: '' });
-          }
-          break;
-        default: throw new CalcError('Unknown key ' + action);
-      }
-    });
-
-    if (oneShot && !stayInLayer && layer !== 'main') { layer = 'main'; render(); }
-  }
-
-  keypadEl.addEventListener('click', (ev) => {
-    const btn = ev.target.closest('button[data-action]');
-    if (!btn) return;
-    haptic();
-    dispatch(btn.dataset.action);
   });
+  document.addEventListener('pointerup', () => { edge = null; });
+  $('modeline').addEventListener('click', () => { ui.showKeyboard(!kbdOn); render(); });
+  trailEl.addEventListener('click', () => { trailOn = false; render(); });
 
-  // ---------- stack gestures: tap a level to copy it to the top, swipe left to delete it ----------
+  // Stack rows: tap to copy that level to the top, swipe left to delete it.
   let drag = null;
   stackEl.addEventListener('pointerdown', (ev) => {
     const row = ev.target.closest('.row[data-level]');
-    if (!row) return;
+    if (!row || ev.clientX < 28) return;
     drag = { row, x: ev.clientX, y: ev.clientY, dx: 0 };
   });
   stackEl.addEventListener('pointermove', (ev) => {
     if (!drag) return;
     drag.dx = ev.clientX - drag.x;
     const dy = ev.clientY - drag.y;
-    if (Math.abs(dy) > 12 && Math.abs(drag.dx) < 12) { cancelDrag(); return; }   // vertical scroll
+    if (Math.abs(dy) > 12 && Math.abs(drag.dx) < 12) { cancelDrag(); return; }
     if (drag.dx < 0) {
       drag.row.style.transform = `translateX(${drag.dx}px)`;
       drag.row.classList.toggle('doomed', drag.dx < -70);
@@ -339,27 +311,34 @@
     const dy = ev.clientY - drag.y;
     const level = Number(row.dataset.level);
     cancelDrag();
-    if (dx < -70) { haptic(); run(() => calc.dropLevel(level)); }
-    else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { haptic(); run(() => calc.pick(level)); }
+    try {
+      if (dx < -70) { haptic(); calc.dropLevel(level); }
+      else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && !disp.mini) { haptic(); calc.pick(level); }
+    } catch (err) { ui.say(err.message, true); }
+    ui.changed();
   });
   stackEl.addEventListener('pointercancel', cancelDrag);
 
-  // ---------- hardware keyboard (iPad keyboard, desktop testing) — Calc keybindings ----------
-  const KEYMAP = {
-    Enter: 'enter', Backspace: 'bksp', Delete: 'drop', Tab: 'swap',
-    '+': 'op:add', '-': 'op:sub', '*': 'op:mul', '/': 'op:div', '^': 'op:pow', '%': 'op:mod',
-    '&': 'op:inv', '!': 'op:fact', Q: 'op:sqrt', S: 'op:sin', C: 'op:cos', T: 'op:tan',
-    L: 'op:ln', E: 'op:exp', A: 'op:abs', P: 'const:pi', n: 'neg', _: 'neg',
-    I: 'flag:I', H: 'flag:H', U: 'undo', D: 'redo', "'": 'alg',
-    '.': '.', e: 'eex', '=': 'evalv',
-  };
+  // ---------- hardware keyboard: real Emacs keys ----------
+  function emacsKey(ev) {
+    if (ev.metaKey) return null;   // leave ⌘ shortcuts to the browser
+    const named = { Enter: 'RET', Backspace: 'DEL', Delete: 'DEL', Tab: 'TAB', Escape: 'ESC', ' ': 'SPC' };
+    let key = named[ev.key];
+    if (!key) {
+      if (ev.altKey && ev.code.startsWith('Key')) key = ev.shiftKey ? ev.code.slice(3) : ev.code.slice(3).toLowerCase();
+      else if (ev.altKey && ev.code.startsWith('Digit')) key = ev.code.slice(5);
+      else if (ev.key.length === 1) key = ev.key;
+      else return null;
+    }
+    if (ev.ctrlKey) key = 'C-' + (key.length === 1 ? key.toLowerCase() : key);
+    if (ev.altKey) key = 'M-' + key;
+    return key;
+  }
   document.addEventListener('keydown', (ev) => {
-    if (!overlay.hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-    let action = /^\d$/.test(ev.key) ? 'd:' + ev.key : KEYMAP[ev.key];
-    if (ev.key === 'Escape') action = 'back';
-    if (!action) return;
+    const key = emacsKey(ev);
+    if (!key) return;
     ev.preventDefault();
-    dispatch(action);
+    disp.feed(key);
   });
 
   // ---------- offline support ----------
@@ -367,5 +346,6 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
+  window.__calc = { calc, disp, KEYMAP };   // handy for debugging in the console
   render();
 })();
