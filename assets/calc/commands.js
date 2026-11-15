@@ -48,6 +48,7 @@
   prefix('k', 'comb');
   prefix('c', 'convert');
   prefix('t', 'trail');
+  prefix('g', 'graph');
 
   // --- arithmetic ---
   bind('+', 'calc-plus', '+', op('add'));
@@ -265,6 +266,96 @@
   // --- t: trail ---
   bind('t d', 'calc-trail-display', 'show trail', (d) => d.ui.toggleTrail(), { noTrail: true });
 
+  // --- g: graphics (Calc uses gnuplot; we draw on a canvas) ---
+  const TRIG = /"f":"(sin|cos|tan|asin|acos|atan|atan2)"/;
+  function curvesFrom(d, v) {
+    const t = d.calc.top();
+    if (!E.isFormula(t)) return [{ node: { k: 'num', v: t }, label: d.calc.exact(t) }];
+    if (t.k === 'call' && t.f === 'eq') {
+      const [l, r] = t.args;
+      if (l.k === 'var' && l.v !== v) return [{ node: r, label: d.calc.exact(t) }];   // y = f(x)
+      return [{ node: l, label: d.calc.exact(l) }, { node: r, label: d.calc.exact(r) }];  // f(x) = g(x)
+    }
+    return [{ node: t, label: d.calc.exact(t) }];
+  }
+  function plotVar(d, nodes) {
+    const vars = new Set();
+    for (const n of nodes) for (const v of E.isFormula(n) ? JSON.stringify(n).match(/"k":"var","v":"[^"]+"/g) || [] : [])
+      vars.add(v.slice(15, -1));
+    const free = [...vars].filter((v) => !(v in E.CONSTANTS) && !(v in d.calc.vars));
+    return free.includes('x') ? 'x' : free[0] || [...vars][0] || 'x';
+  }
+  function draw(d) {
+    const g = d.graph;
+    const env = { ...d.calc.vars };
+    delete env[g.v];
+    d.ui.plot({ curves: g.curves, v: g.v, xmin: g.xmin, xmax: g.xmax, ymin: g.ymin, ymax: g.ymax,
+      env, calcCtx: d.calc.ctx, grid: g.grid, key: g.key });
+  }
+  function askRange(d, then) {
+    const g = d.graph;
+    const mentions = (v) => g.curves.some((c) => JSON.stringify(c.node).includes(`"k":"var","v":"${v}"`));
+    const v = g.v && mentions(g.v) ? g.v : plotVar(d, g.curves.map((c) => c.node));
+    let lo = g.xmin, hi = g.xmax;
+    if (lo == null || v !== g.v) {
+      const deg = d.calc.mode.angle === 'deg' && g.curves.some((c) => TRIG.test(JSON.stringify(c.node)));
+      [lo, hi] = deg ? [-360, 360] : [-10, 10];
+    }
+    d.ask('Plot — variable, from, to: ', (s) => {
+      const [name, a, b] = s.split(',').map((t) => t.trim());
+      if (b === undefined) throw new CalcError('Type: variable, from, to   (e.g. x, -10, 10)');
+      const xmin = d.calc.numberFrom(a), xmax = d.calc.numberFrom(b);
+      if (!(xmax > xmin)) throw new CalcError('"to" must be larger than "from"');
+      Object.assign(g, { v: name, xmin, xmax });
+      draw(d);
+      then && then();
+    }, { initial: `${v}, ${lo}, ${hi}` });
+  }
+  bind('g f', 'calc-graph-fast', 'plot', (d) => {
+    const v = plotVar(d, [d.calc.top()]);
+    d.graph.curves = curvesFrom(d, v);
+    d.graph.ymin = d.graph.ymax = null;
+    askRange(d, () => d.ui.say('Drag to pan · pinch to zoom · hold to trace · C-g closes'));
+  }, { noTrail: true });
+  bind('g a', 'calc-graph-add', '+curve', (d) => {
+    const v = d.graph.curves.length && d.graph.v ? d.graph.v : plotVar(d, [d.calc.top()]);
+    d.graph.curves.push(...curvesFrom(d, v));
+    d.ui.say(`${d.graph.curves.length} curve${d.graph.curves.length > 1 ? 's' : ''} — g p plots them`);
+    if (d.ui.plotOpen()) draw(d);
+  }, { noTrail: true });
+  bind('g p', 'calc-graph-plot', 'plot all', (d) => {
+    if (!d.graph.curves.length) throw new CalcError('No curves yet — g a adds the formula on the stack');
+    askRange(d);
+  }, { noTrail: true });
+  bind('g d', 'calc-graph-delete', 'del curve', (d) => {
+    if (!d.graph.curves.length) throw new CalcError('No curves');
+    d.graph.curves.pop();
+    if (d.ui.plotOpen()) { if (d.graph.curves.length) draw(d); else d.ui.closePlot(); }
+  }, { noTrail: true });
+  bind('g c', 'calc-graph-clear', 'clear', (d) => { Object.assign(d.graph, { curves: [], v: null, xmin: null, xmax: null, ymin: null, ymax: null }); d.ui.closePlot(); d.ui.say('Plot cleared'); }, { noTrail: true });
+  bind('g r', 'calc-graph-range-x', 'x range', (d) => {
+    if (!d.graph.curves.length) throw new CalcError('Nothing plotted yet — g f');
+    askRange(d);
+  }, { noTrail: true });
+  bind('g R', 'calc-graph-range-y', 'y range', (d) => {
+    const g = d.graph;
+    d.ask('y range — from, to (empty = auto): ', (s) => {
+      if (!s.trim()) { g.ymin = g.ymax = null; }
+      else {
+        const [a, b] = s.split(',').map((t) => d.calc.numberFrom(t.trim()));
+        if (!(b > a)) throw new CalcError('"to" must be larger than "from"');
+        g.ymin = a; g.ymax = b;
+      }
+      if (g.curves.length && g.xmin != null) draw(d);
+    }, { initial: g.ymin != null ? `${g.ymin}, ${g.ymax}` : '' });
+  }, { noTrail: true });
+  bind('g g', 'calc-graph-grid', 'grid', (d) => { d.graph.grid = !d.graph.grid; if (d.ui.plotOpen()) draw(d); }, { noTrail: true });
+  bind('g k', 'calc-graph-key', 'legend', (d) => { d.graph.key = !d.graph.key; if (d.ui.plotOpen()) draw(d); }, { noTrail: true });
+  bind('g P', 'calc-graph-print', 'save png', (d) => {
+    if (!d.ui.plotOpen()) throw new CalcError('No plot showing');
+    d.ui.sharePlot();
+  }, { noTrail: true });
+
   // GUI-only helpers (no Calc key; reachable through M-x and the keypad)
   COMMANDS['calc-reset'] = { name: 'calc-reset', label: 'reset', noTrail: true, run: (d) =>
     d.ask('Clear stack, variables and modes? (yes or no) ', (a) => {
@@ -289,6 +380,7 @@
       this.trail = [];
       this.killRing = [];
       this.message = '';
+      this.graph = { curves: [], v: null, xmin: null, xmax: null, ymin: null, ymax: null, grid: true, key: true };
       this.error = false;
     }
 
@@ -345,6 +437,7 @@
       if (this.mini) return this.miniKey(key);
       if (key === 'C-g' || key === 'ESC') {
         const had = this.seq.length || this.argActive || this.calc.entry;
+        if (!had && this.ui.plotOpen && this.ui.plotOpen()) { this.ui.closePlot(); return null; }
         this.resetPrefix(); this.calc.entry = ''; this.keep = false; this.calc.flags = { I: false, H: false };
         if (had) this.ui.say('Quit');
         return null;

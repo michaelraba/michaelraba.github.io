@@ -60,11 +60,17 @@ never the iPhone keyboard. `RET` accepts, `C-g` cancels, `TAB` completes (variab
 | `k c k g k l k p k f k r` | choose gcd lcm prime? factors random |
 | `c d` `c r` | radians→degrees, degrees→radians |
 | `t d` | show the trail (history of results) |
+| `g f` | plot the formula on the stack (asks for variable and range; `y = f(x)` plots f, `f = g` plots both sides) |
+| `g a` `g p` `g d` `g c` | add the stack formula as a curve, plot all curves, delete last curve, clear |
+| `g r` `g R` `g g` `g k` `g P` | x range, y range (empty = auto), grid, legend, save/share PNG |
 | `x` / `M-x` | run any command by name (TAB completes) |
 | `?` | help |
 
 Formulas: `'x^2 - 2` keeps the formula on the stack. Keypad math on formulas builds bigger ones.
 In Deg mode, derivatives and integrals of trig functions include a π/180 factor, as in Calc. Use `m r` for the textbook forms.
+
+Plots: drag to pan, pinch (or mouse wheel) to zoom, press and hold to trace values, ⟲ resets the view, `C-g` or ✕ closes.
+Breaks are drawn at asymptotes and where the function is undefined; the auto y-range ignores the extreme 2% of values.
 
 Stack gestures: tap a level to copy it to the top; swipe a level left to delete it.
 A hardware keyboard (iPad or desktop) sends the same keys: Ctrl = `C-`, Option/Alt = `M-`.

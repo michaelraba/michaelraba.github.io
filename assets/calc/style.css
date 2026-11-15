@@ -221,3 +221,13 @@ html, body {
 .kb.on.lock { background: var(--yellow); }
 .kb.ret { background: var(--blue); color: var(--bg); font-weight: 700; }
 .kb.ret .kc { color: var(--bg); }
+
+/* plot (g f) */
+#plot { position: absolute; inset: 0; background: var(--bg-alt); display: flex; flex-direction: column; z-index: 2; }
+#plot[hidden] { display: none; }
+.plot-head { height: 34px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px;
+             border-bottom: 1px solid var(--base-hi); }
+.plot-title { flex: 1; color: var(--fg); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plot-btn { font: inherit; font-size: 16px; background: var(--base); color: var(--fg); border: none; border-radius: 6px;
+            width: 32px; height: 26px; }
+#plot canvas { display: block; flex: 1; }

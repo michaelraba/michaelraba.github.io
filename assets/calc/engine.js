@@ -1258,7 +1258,7 @@
   }
 
   const api = {
-    Calc, CalcError, parse, simplify, derivative, integrate, expand, solve, toPoly, format, formatNumber,
+    Calc, CalcError, parse, simplify, numeric, derivative, integrate, expand, solve, toPoly, format, formatNumber,
     formulaToString, formulaToLatex, formulaToHTML, isFormula, isPrime, primeFactors,
     FUNCS, VARIANTS, CONSTANTS,
   };

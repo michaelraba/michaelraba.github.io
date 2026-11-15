@@ -34,9 +34,14 @@
       kbdOn = on;
     },
     toggleTrail() { trailOn = !trailOn; },
+    plot(spec) { plotter.show(spec); },
+    plotOpen() { return plotter.open; },
+    closePlot() { plotter.hide(); },
+    sharePlot() { plotter.share(); },
     changed() { render(); saveState(); },
   };
   const disp = new Dispatcher(calc, ui);
+  const plotter = new window.CalcPlotter($('stack-wrap'), { onClose: () => { plotter.hide(); render(); }, say: (m) => { ui.say(m); render(); } });
 
   // ---------- calculator keypad ----------
   // keys: Emacs keys to feed; text: what to insert while a prompt is open; layer: switch keypad layer;
@@ -67,7 +72,8 @@
        k('root', 'a R', { c: 'op' }), k('∫ num', 'a I', { c: 'op' })],
       [k('x', "' x RET", { c: 'var', text: 'x' }), k('y', "' y RET", { c: 'var', text: 'y' }), k('z', "' z RET", { c: 'var', text: 'z' }),
        k('subst', 'a b', { c: 'op' }), k('poly roots', 'a P', { c: 'op' })],
-      [{ l: '⌨ or a sideways swipe on the keys opens the full Emacs keyboard (a d, d L, H a S …)', c: 'hint', span: 5 }],
+      [k('plot', 'g f', { c: 'op' }), k('+curve', 'g a', { c: 'op' }), k('plot all', 'g p', { c: 'op' }),
+       k('x range', 'g r', { c: 'fn' }), k('clear plot', 'g c', { c: 'danger' })],
     ],
     t: [
       [IKEY, HKEY, k('π', 'P', { c: 'fn', text: 'pi' }), { l: 'Deg/Rad', cmd: 'calc-toggle-angle', c: 'fn' }, BACK],
