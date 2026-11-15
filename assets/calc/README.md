@@ -26,7 +26,8 @@ Local testing: `python3 -m http.server` in this folder, then open `http://localh
 There are two input surfaces, and both send the same Emacs key sequences:
 
 - **Calculator keypad** (default): digits, operators, and one-shot layers `a…` `f…` `t…` `s…` `m…`.
-- **Emacs keyboard**: **swipe in from the left edge** (or tap the mode line) to show it, swipe again or tap `▦` to go back.
+- **Emacs keyboard**: tap `⌨` on the keypad, **swipe sideways across the keys**, or tap the mode line. Swipe again or tap `▦` to go back.
+  (Swipes start away from the screen edges, so the browser's back gesture still works.)
   QWERTY plus a `#+=` symbol page, sticky `⇧` (double-tap = caps lock), `C-` and `M-`.
   The small caption on each key is the Calc command it runs *right now*. It changes inside a prefix
   (after `a`, `d` shows `d/dx`) and with `⇧`, `C-` or `M-` held.

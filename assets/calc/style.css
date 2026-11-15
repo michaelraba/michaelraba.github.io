@@ -145,6 +145,7 @@ html, body {
   height: min(58dvh, 470px);
   overflow: hidden;
   background: var(--bg-alt);
+  touch-action: none;   /* sideways swipes go to the app, taps still click */
 }
 #keypad, #kbd {
   position: absolute; inset: 0;

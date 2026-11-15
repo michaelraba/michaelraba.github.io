@@ -58,7 +58,7 @@
        k('1/x', '&', { c: 'op', text: '1/' })],
       [k('0', '0', { c: 'num' }), k('.', '.', { c: 'num' }), k('EEX', 'e', { c: 'fn' }), k('+', '+', { c: 'op' }),
        k('±', 'n', { c: 'op', text: '-' })],
-      [k('swap', 'TAB', { c: 'fn' }), k('drop', 'DEL', { c: 'fn' }), k('ENTER', 'RET', { c: 'enter', span: 3 })],
+      [k('swap', 'TAB', { c: 'fn' }), k('drop', 'DEL', { c: 'fn' }), k('ENTER', 'RET', { c: 'enter', span: 2 }), { l: '⌨', kbd: true, c: 'prefix' }],
     ],
     a: [
       [k('= eval', '=', { c: 'op', text: '=' }), k('simp', 'a s', { c: 'op' }), k('d/dx', 'a d', { c: 'op' }),
@@ -67,7 +67,7 @@
        k('root', 'a R', { c: 'op' }), k('∫ num', 'a I', { c: 'op' })],
       [k('x', "' x RET", { c: 'var', text: 'x' }), k('y', "' y RET", { c: 'var', text: 'y' }), k('z', "' z RET", { c: 'var', text: 'z' }),
        k('subst', 'a b', { c: 'op' }), k('poly roots', 'a P', { c: 'op' })],
-      [{ l: 'Swipe in from the left edge for the full Emacs keyboard (a d, d L, H a S …)', c: 'hint', span: 5 }],
+      [{ l: '⌨ or a sideways swipe on the keys opens the full Emacs keyboard (a d, d L, H a S …)', c: 'hint', span: 5 }],
     ],
     t: [
       [IKEY, HKEY, k('π', 'P', { c: 'fn', text: 'pi' }), { l: 'Deg/Rad', cmd: 'calc-toggle-angle', c: 'fn' }, BACK],
@@ -113,6 +113,7 @@
   }
 
   function pressKeypad(def) {
+    if (def.kbd) { ui.showKeyboard(true); render(); return; }
     if (def.layer) { layer = def.layer === layer ? 'main' : def.layer; render(); return; }
     if (def.cmd) { disp.runCommand(def.cmd); return; }
     if (!def.keys) return;
@@ -264,23 +265,28 @@
   }
 
   // ---------- gestures ----------
-  // Swipe in from the left edge: toggle the full keyboard.
-  let edge = null;
-  document.addEventListener('pointerdown', (ev) => {
-    edge = ev.clientX < 28 ? { x: ev.clientX, y: ev.clientY } : null;
+  // Sideways swipe across the key area (keypad or keyboard) toggles the full keyboard.
+  // It starts away from the screen edges, so the browser's back/forward swipe still works.
+  let swipe = null, swallowClick = false;
+  padEl.addEventListener('pointerdown', (ev) => {
+    const w = window.innerWidth;
+    swipe = ev.clientX > 30 && ev.clientX < w - 30 ? { x: ev.clientX, y: ev.clientY } : null;
   });
-  document.addEventListener('pointermove', (ev) => {
-    if (!edge) return;
-    const dx = ev.clientX - edge.x, dy = ev.clientY - edge.y;
-    if (Math.abs(dy) > 50) { edge = null; return; }
-    if (dx > 60) {
-      edge = null;
+  padEl.addEventListener('pointermove', (ev) => {
+    if (!swipe) return;
+    const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
+    if (Math.abs(dy) > 45) { swipe = null; return; }
+    if (Math.abs(dx) > 70) {
+      swipe = null;
+      swallowClick = true;           // the finger lifted on a key; don't press it
       ui.showKeyboard(!kbdOn);
       haptic();
       render();
     }
   });
-  document.addEventListener('pointerup', () => { edge = null; });
+  padEl.addEventListener('pointerup', () => { swipe = null; setTimeout(() => { swallowClick = false; }, 0); });
+  padEl.addEventListener('pointercancel', () => { swipe = null; });
+  padEl.addEventListener('click', (ev) => { if (swallowClick) { ev.stopPropagation(); ev.preventDefault(); swallowClick = false; } }, true);
   $('modeline').addEventListener('click', () => { ui.showKeyboard(!kbdOn); render(); });
   trailEl.addEventListener('click', () => { trailOn = false; render(); });
 
