@@ -1,0 +1,15 @@
+{
+  "name": "Calc",
+  "short_name": "Calc",
+  "description": "An Emacs Calc-style RPN calculator",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#282c34",
+  "theme_color": "#21242b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

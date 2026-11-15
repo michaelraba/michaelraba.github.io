@@ -177,7 +177,11 @@ the decks open in a new tab and use the arrow keys to move between slides.
       <li><strong>Hospital wayfinding app:</strong> a web app (Flask, Python, SQL) that gives visitors directions through the medical center.</li>
       <li><strong>Directory lookup tool:</strong> a desktop tool (AutoHotkey v2 with an HTML interface) that takes text copied from the electronic health record, fuzzy-matches it against the department phone directory and shows the closest matches, ranked, so calls get routed faster.</li>
       <li><strong>Earlier work:</strong> a 3D finite-difference time-domain solver (Yee scheme) for tracking a particle in a magnetized fluid flow (2019).</li>
+      <li><strong>Calc:</strong> an RPN calculator modeled on Emacs Calc, built as an offline web app for the iPhone (JavaScript, service worker). It has a stack, an algebraic-entry parser, Calc's Inverse/Hyperbolic key modifiers, undo/redo and stored variables.</li>
     </ul>
-    <div class="tags"><span>Python</span><span>Flask</span><span>SQL</span><span>AutoHotkey</span><span>Numerical methods</span></div>
+    <div class="tags"><span>Python</span><span>Flask</span><span>SQL</span><span>AutoHotkey</span><span>JavaScript</span><span>Numerical methods</span></div>
+    <div class="proj-links">
+      <a class="btn-link" href="{{ site.baseurl }}/assets/calc/" target="_blank" rel="noopener">Open Calc</a>
+    </div>
   </div>
 </div>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Calc">
+  <meta name="theme-color" content="#21242b">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Calc</title>
+</head>
+<body>
+  <main id="app">
+    <section id="stack" aria-label="Stack" aria-live="polite"></section>
+
+    <!-- Emacs-style mode line + echo area / minibuffer -->
+    <div id="modeline">
+      <span class="buf">*Calc*</span>
+      <span id="mode"></span>
+      <span id="flags"></span>
+      <span id="layer-name"></span>
+    </div>
+    <div id="minibuffer" aria-live="polite"></div>
+
+    <section id="keypad" aria-label="Keypad"></section>
+  </main>
+
+  <div id="prompt-overlay" hidden>
+    <form id="prompt-form" autocomplete="off">
+      <label id="prompt-label" for="prompt-input">Algebraic:</label>
+      <input id="prompt-input" type="text" autocapitalize="off" autocorrect="off"
+             spellcheck="false" enterkeyhint="done">
+      <div class="prompt-buttons">
+        <button type="button" id="prompt-cancel">Cancel</button>
+        <button type="submit">Enter</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

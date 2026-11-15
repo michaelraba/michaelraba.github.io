@@ -15,6 +15,7 @@ My work spans <strong>finite element analysis</strong>, <strong>acoustic simulat
 I'm looking for a hands-on <strong>design, test, simulation or product engineering</strong> role.
 </p>
 
+<<<<<<< Updated upstream
 <div class="cta-row">
   <a class="btn-primary" href="{{ site.baseurl }}/projects/">See projects</a>
   <a class="btn-primary" href="{{ site.baseurl }}/assets/resume/Michael_Raba_Resume.pdf">Resume (PDF)</a>
@@ -84,3 +85,8 @@ I'm looking for a hands-on <strong>design, test, simulation or product engineeri
 - Designing shaft and drivetrain components for a 40 HP, 1750 RPM electric motor, and building the ball-on-beam controller with my ME 440 team.
 - Working at UK HealthCare, where I've built small software tools that make day-to-day work faster.
 - Open to engineering roles in the Lexington area and to remote simulation or computational roles. The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/raba-m).
+=======
+* **Computational Architecture**:  High-performance scientific computing to architect efficient numerical solutions.
+* **Systems Engineering**: Expertise in Reduced Order Modeling (ROM)
+* **High-Performance Infrastructure**: Deep focus on hardware-level optimization and modular system design to accelerate complex engineering workflows.
+>>>>>>> Stashed changes

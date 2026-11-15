@@ -1,3 +1,0 @@
-#+title: Test cv
-
-testing $\frac{1}{2}$
