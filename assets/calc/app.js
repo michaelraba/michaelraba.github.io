@@ -14,7 +14,7 @@
   const LAYERS = {
     main: [
       [{ l: 'I', a: 'flag:I', c: 'flag' }, { l: 'H', a: 'flag:H', c: 'flag' }, { l: "' alg", a: 'alg', c: 'fn' },
-       { l: 'undo', a: 'undo', c: 'fn' }, { l: 'redo', a: 'redo', c: 'fn' }],
+       { l: 'a…', a: 'layer:a', c: 'prefix' }, { l: 'undo', a: 'undo', c: 'fn' }],
       [{ l: 'f…', a: 'layer:f', c: 'prefix' }, { l: 't…', a: 'layer:t', c: 'prefix' },
        { l: 's…', a: 'layer:s', c: 'prefix' }, { l: 'm…', a: 'layer:m', c: 'prefix' }, { l: '⌫', a: 'bksp', c: 'fn' }],
       [{ l: '7', a: 'd:7' }, { l: '8', a: 'd:8' }, { l: '9', a: 'd:9' }, { l: '÷', a: 'op:div', c: 'op' },
@@ -52,7 +52,14 @@
       [{ l: 'roll↓', a: 'rolld', c: 'fn' }, { l: 'roll↑', a: 'rollu', c: 'fn' }, { l: 'clear', a: 'clear', c: 'danger' },
        { l: 'copy', a: 'copy', c: 'fn' }, { l: 'paste', a: 'paste', c: 'fn' }],
       [{ l: 'sto', a: 'sto', c: 'op' }, { l: 'sto+pop', a: 'stopop', c: 'op' }, { l: 'rcl', a: 'rcl', c: 'op' },
-       { l: 'vars', a: 'vars', c: 'fn' }],
+       { l: 'vars', a: 'vars', c: 'fn' }, { l: 'redo', a: 'redo', c: 'fn' }],
+    ],
+    a: [
+      [{ l: '= eval', a: 'evalv', c: 'op' }, { l: 'simp', a: 'simp', c: 'op' }, { l: 'd/dx', a: 'deriv', c: 'op' },
+       { l: 'root', a: 'root', c: 'op' }, { l: '◂ back', a: 'back', c: 'prefix' }],
+      [{ l: 'x', a: 'var:x', c: 'var' }, { l: 'y', a: 'var:y', c: 'var' }, { l: 'z', a: 'var:z', c: 'var' },
+       { l: 't', a: 'var:t', c: 'var' }, { l: "' alg", a: 'alg', c: 'fn' }],
+      [{ l: "Formulas: ' then type x^2 - 2. = plugs in stored variables (s… sto). root finds a zero near a guess.", a: null, c: 'hint', span: 5 }],
     ],
     m: [
       [{ l: 'Deg/Rad', a: 'angle', c: 'fn' }, { l: 'Norm', a: 'fmt:norm', c: 'fn' }, { l: 'Fix', a: 'fmt:fix', c: 'fn' },
@@ -61,7 +68,7 @@
       [{ l: 'reset everything', a: 'reset', c: 'danger', span: 2 }],
     ],
   };
-  const LAYER_NAMES = { main: '', t: 't- trig', f: 'f- functions', s: 's- stack & vars', m: 'm- modes' };
+  const LAYER_NAMES = { main: '', a: 'a- algebra', t: 't- trig', f: 'f- functions', s: 's- stack & vars', m: 'm- modes' };
 
   // ---------- DOM ----------
   const $ = (id) => document.getElementById(id);
@@ -181,13 +188,14 @@
   const promptLabel = $('prompt-label'), promptInput = $('prompt-input');
   let promptHandler = null;
 
-  function ask(label, placeholder, handler) {
+  function ask(label, placeholder, handler, initial = '') {
     promptLabel.textContent = label;
-    promptInput.value = '';
+    promptInput.value = initial;
     promptInput.placeholder = placeholder || '';
     promptHandler = handler;
     overlay.hidden = false;
     promptInput.focus();   // must run inside the tap handler for iOS to raise the keyboard
+    if (initial) promptInput.setSelectionRange(0, initial.length);
   }
   function closePrompt() { overlay.hidden = true; promptHandler = null; promptInput.blur(); }
 
@@ -244,7 +252,27 @@
         case 'clear': calc.clear(); break;
         case 'angle': calc.toggleAngle(); say(calc.mode.angle === 'deg' ? 'Degrees mode' : 'Radians mode'); break;
         case 'fmt': calc.setFormat(arg); say(calc.modeString()); break;
-        case 'alg': ask("Algebraic:", "e.g. 2pi*sqrt($) — $ is the top of stack", (t) => calc.algebraic(t)); break;
+        case 'var': calc.push({ k: 'var', v: arg }); break;
+        case 'evalv': calc.evalVars(); break;
+        case 'simp': calc.simplifyTop(); break;
+        case 'deriv': {
+          const vars = calc.topFormulaVars();
+          if (vars.length === 1) calc.differentiate(vars[0]);
+          else ask('Differentiate with respect to:', vars.join(' ') || 'x', (v) => calc.differentiate(v), vars[0] || 'x');
+          break;
+        }
+        case 'root': {
+          const vars = calc.topFormulaVars();
+          if (!vars.length) throw new CalcError('Put a formula like x^2 - 2 on the stack first');
+          ask('Root — variable, initial guess:', 'x, 1', (text) => {
+            const [name, guessSrc] = text.split(',').map((t) => t.trim());
+            const guess = guessSrc ? calc.numberFrom(guessSrc) : 1;
+            const r = calc.findRoot(name, guess);
+            say(`${name} = ${calc.format(r)}`);
+          }, `${vars[0]}, 1`);
+          break;
+        }
+        case 'alg': ask("Algebraic:", "e.g. x^2 - 2, or 2pi*sqrt($)", (t) => calc.algebraic(t)); break;
         case 'sto': ask('Store in:', varList(), (n) => { calc.store(n, false); say(`Stored ${n}`); }); break;
         case 'stopop': ask('Store & pop into:', varList(), (n) => { calc.store(n, true); say(`Stored ${n}`); }); break;
         case 'rcl': ask('Recall:', varList(), (n) => calc.recall(n)); break;
@@ -254,8 +282,7 @@
           break;
         }
         case 'copy': {
-          calc.need(1);
-          const v = String(calc.stack[calc.stack.length - 1]);
+          const v = calc.exact(calc.top());
           navigator.clipboard.writeText(v).then(() => { say('Copied ' + v); renderStatus(); },
             () => { say('Clipboard unavailable', true); renderStatus(); });
           break;
@@ -324,7 +351,7 @@
     '&': 'op:inv', '!': 'op:fact', Q: 'op:sqrt', S: 'op:sin', C: 'op:cos', T: 'op:tan',
     L: 'op:ln', E: 'op:exp', A: 'op:abs', P: 'const:pi', n: 'neg', _: 'neg',
     I: 'flag:I', H: 'flag:H', U: 'undo', D: 'redo', "'": 'alg',
-    '.': '.', e: 'eex',
+    '.': '.', e: 'eex', '=': 'evalv',
   };
   document.addEventListener('keydown', (ev) => {
     if (!overlay.hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;

@@ -60,7 +60,7 @@ html, body {
 .row.doomed { background: color-mix(in srgb, var(--red) 25%, transparent); }
 .row.empty { color: var(--fg-dim); }
 .lvl { color: var(--fg-dim); flex: none; }
-.val { margin-left: auto; text-align: right; word-break: break-all; }
+.val { margin-left: auto; text-align: right; overflow-wrap: anywhere; }
 .row:last-child .val { color: var(--fg); font-weight: 600; }
 
 /* ---------- mode line & minibuffer ---------- */
@@ -101,7 +101,7 @@ html, body {
 #keypad {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   padding: 8px 8px 10px;
   height: min(58dvh, 470px);
@@ -128,6 +128,7 @@ html, body {
 .key.fn     { color: var(--fg); font-size: clamp(13px, 3.8vw, 17px); }
 .key.prefix { color: var(--magenta); }
 .key.flag   { color: var(--orange); font-weight: 700; }
+.key.var    { color: var(--green); font-style: italic; font-size: clamp(19px, 5.8vw, 26px); }
 .key.flag.on { background: var(--orange); color: var(--bg); }
 .key.enter  { background: var(--blue); color: var(--bg); font-weight: 700; letter-spacing: 0.08em; }
 .key.danger { color: var(--red); font-size: clamp(13px, 3.8vw, 17px); }
