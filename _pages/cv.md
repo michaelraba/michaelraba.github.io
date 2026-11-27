@@ -37,11 +37,6 @@ acoustic simulation, material modeling, machine design and closed-loop controls,
 
 ## Experience
 
-**Wayfinding Assistant**, UK HealthCare, Chandler Medical Center &mdash; July 2023 to present (also 2019&ndash;2020)
-
-- Built a wayfinding map web app (Flask, Python, SQL) to route hospital visitors.
-- Built a desktop lookup tool (AutoHotkey v2, HTML interface) that fuzzy-matches text copied from the health record against the department phone directory and ranks the closest matches.
-
 **Graduate Research and Teaching Assistant**, University of Kentucky &mdash; 2020 to 2023
 
 - Turbulence research with 11 PhD researchers at the University of Maryland and the University of Oxford; attended the AIAA Aviation Forum (2022).

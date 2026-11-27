@@ -83,7 +83,6 @@ I'm looking for a hands-on <strong>design, test, simulation or product engineeri
 
 - Taking undergraduate **Machine Design (ME 344)** and **Controls (ME/AER 440)** at the University of Kentucky to round out the core undergraduate mechanical engineering curriculum alongside my MSc.
 - Designing shaft and drivetrain components for a 40 HP, 1750 RPM electric motor, and building the ball-on-beam controller with my ME 440 team.
-- Working at UK HealthCare, where I've built small software tools that make day-to-day work faster.
 - Open to engineering roles in the Lexington area and to remote simulation or computational roles. The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/raba-m).
 =======
 * **Computational Architecture**:  High-performance scientific computing to architect efficient numerical solutions.
