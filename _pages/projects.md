@@ -42,7 +42,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
   </div>
   <div>
     <h2>Ball-on-Beam Closed-Loop Control</h2>
-    <p class="proj-meta">ME/AER 440 team project, University of Kentucky, Fall 2026 (in progress)</p>
+    <p class="proj-meta">Team project, University of Kentucky, 2026 (in progress)</p>
     <p>A servo tilts a beam so that a ball rolls to, and holds, a commanded position. The ball's position is read by a
        time-of-flight distance sensor and fed back to the controller.</p>
     <ul>
@@ -66,7 +66,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
   </div>
   <div>
     <h2>Shaft and Drivetrain Design for a 40 HP Motor</h2>
-    <p class="proj-meta">ME 344 Machine Design project, University of Kentucky, Fall 2026 (in progress)</p>
+    <p class="proj-meta">Design project, University of Kentucky, 2026 (in progress)</p>
     <p>Designing the shaft and drivetrain components driven by a 40 HP, 1750 RPM electric motor that lifts a load, sized for both static strength and fatigue.</p>
     <ul>
       <li>Free-body diagrams and symbolic equations for each component, valid for every design iteration.</li>
@@ -94,7 +94,6 @@ the decks open in a new tab and use the arrow keys to move between slides.
       <li>Wrote an object-oriented MATLAB framework that reads the simulation output, applies FFTs in the periodic directions and computes both classic and snapshot POD.</li>
       <li>Analyzed high-fidelity Nek5000 DNS data at Re = 5,300 for swirl rates from 0 to 3, reducing about 5 TB of data to a small set of energy-ranked modes.</li>
       <li>Showed how large-scale motions near the wall weaken as rotation increases, linking the mode energy distribution to relaminarization.</li>
-      <li>Collaborated with PhD researchers at the University of Maryland and the University of Oxford; attended the AIAA Aviation Forum (2022).</li>
     </ul>
     <div class="tags"><span>MATLAB</span><span>Python</span><span>C++ / Fortran</span><span>Linux / HPC</span><span>Fluid mechanics</span></div>
     <div class="proj-links">

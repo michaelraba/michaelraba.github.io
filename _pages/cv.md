@@ -32,14 +32,12 @@ acoustic simulation, material modeling, machine design and closed-loop controls,
 
 - MSc, Mechanical Engineering, December 2025. Project: *POD Analysis of Turbulent Pipe Flow and Relaminarization*
 - BA, Mathematics, May 2019
-- Additional undergraduate mechanical engineering coursework (Fall 2026): Machine Design (ME 344), Controls (ME/AER 440)
 - Relevant coursework: Machine Design using ANSYS Workbench (ME 514), Engineering Acoustics, Plasticity
 
 ## Experience
 
 **Graduate Research and Teaching Assistant**, University of Kentucky &mdash; 2020 to 2023
 
-- Turbulence research with 11 PhD researchers at the University of Maryland and the University of Oxford; attended the AIAA Aviation Forum (2022).
 - Taught ME 311 Experimental Design II (design of experiments, statistics in R), ME 330 Fluid Mechanics I and ME 321 Thermodynamics II recitations.
 
 ## Skills

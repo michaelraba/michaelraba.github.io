@@ -80,6 +80,5 @@ I'm looking for a hands-on <strong>design, test, simulation or product engineeri
 
 ## Currently
 
-- Taking undergraduate **Machine Design (ME 344)** and **Controls (ME/AER 440)** at the University of Kentucky to round out the core undergraduate mechanical engineering curriculum alongside my MSc.
-- Designing shaft and drivetrain components for a 40 HP, 1750 RPM electric motor, and building the ball-on-beam controller with my ME 440 team.
+- Working on a shaft and drivetrain design for a 40 HP, 1750 RPM electric motor, and a ball-on-beam controller with a project team.
 - Open to engineering roles in the Lexington area and to remote simulation or computational roles. The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/raba-m).
