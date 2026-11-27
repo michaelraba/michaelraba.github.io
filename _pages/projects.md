@@ -14,6 +14,10 @@ redirect_from:
 Each project lists what the problem was, what I did, and the tools I used. Most include the full slide deck I presented;
 the decks open in a new tab and use the arrow keys to move between slides.
 
+<div class="proj-links">
+  <a class="btn-link" href="{{ site.baseurl }}/assets/mikePres/smallPortfolio/smallPort.pdf" target="_blank" rel="noopener">Project Poster 2025 (PDF)</a>
+</div>
+
 <div class="proj-toc">
   <a href="#ball-on-beam">Ball-on-beam control</a>
   <a href="#shaft-design">Motor shaft design</a>
@@ -126,8 +130,8 @@ the decks open in a new tab and use the arrow keys to move between slides.
 
 <div class="proj-detail" id="anand">
   <div>
-    <img src="{{ site.baseurl }}/images/projects/anand-solder.png" alt="Predicted stress versus inelastic strain for a solder alloy at several temperatures">
-    <div class="media-note">Predicted stress&ndash;strain curves for 62Sn36Pb2Ag solder from &minus;55&nbsp;&deg;C to 125&nbsp;&deg;C.</div>
+    <img src="{{ site.baseurl }}/images/projects/anand-pcb.png" alt="Chip soldered to a printed circuit board: side view and solder-ball array">
+    <div class="media-note">The application: solder joints between a chip and a PCB, which see creep under thermal cycling.</div>
   </div>
   <div>
     <h2>Viscoplastic Modeling of Solder Joints (Anand Model)</h2>
@@ -149,7 +153,8 @@ the decks open in a new tab and use the arrow keys to move between slides.
 
 <div class="proj-detail" id="fea-optimization">
   <div>
-    <img src="{{ site.baseurl }}/images/projects/microgripper.png" alt="Deformed compliant microgripper arm in ANSYS">
+    <img src="{{ site.baseurl }}/images/projects/fea-gripper-bolt.png" alt="Parameterized microgripper arm geometry and the deformation field of a threaded bolt joint in ANSYS">
+    <div class="media-note">Left: microgripper arm with its design parameters (P2, P3, P6). Right: bolt-and-nut contact model, total deformation.</div>
   </div>
   <div>
     <h2>FEA Design Optimization in ANSYS Workbench</h2>
@@ -159,9 +164,6 @@ the decks open in a new tab and use the arrow keys to move between slides.
       <li><strong>Threaded joint:</strong> modeled a bolt and nut with frictional contact (&mu; = 0.2) using symmetry and a 2D model to cut solve time, and showed how load concentrates on the first few engaged threads.</li>
     </ul>
     <div class="tags"><span>ANSYS Workbench</span><span>Optimization</span><span>Contact</span><span>Meshing</span></div>
-    <div class="proj-links">
-      <a class="btn-link" href="{{ site.baseurl }}/assets/mikePres/smallPortfolio/smallPort.pdf" target="_blank" rel="noopener">Project poster (PDF)</a>
-    </div>
   </div>
 </div>
 
