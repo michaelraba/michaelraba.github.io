@@ -172,7 +172,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
 <div class="proj-detail" id="software">
   <div>
     <h2>Software tools</h2>
-    <p class="proj-meta">Built at UK HealthCare (2019&ndash;present) and earlier coursework</p>
+    <p class="proj-meta">Workplace and personal tools, plus earlier coursework</p>
   </div>
   <div>
     <ul>
