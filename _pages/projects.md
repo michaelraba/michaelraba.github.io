@@ -17,6 +17,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
 <div class="proj-toc">
   <a href="#pod">30 TB flow data ROM</a>
   <a href="#anand">Viscoplastic solver</a>
+  <a href="#margin-reader">Margin reader</a>
   <a href="#software">Software tools</a>
   <a href="#ball-on-beam">Ball-on-beam control</a>
   <a href="#muffler">Muffler acoustics</a>
@@ -69,6 +70,29 @@ the decks open in a new tab and use the arrow keys to move between slides.
       <a class="btn-link" href="{{ site.baseurl }}/assets/mikePres/603talk/603fp.html" target="_blank" rel="noopener">Presentation</a>
       <a class="btn-link" href="{{ site.baseurl }}/assets/mikePres/603talk/wang_stress_strain.html" target="_blank" rel="noopener">Interactive stress&ndash;strain plot (7 MB)</a>
     </div>
+  </div>
+</div>
+
+<p class="section-label">Software</p>
+
+<div class="proj-detail" id="margin-reader">
+  <div>
+    <img src="{{ site.baseurl }}/images/projects/margin-reader.png" alt="Margin reader: a book page with highlighted terms on the left, and a summary, outline and term explanations on the right">
+    <div class="media-note">The built-in sample. Highlight colors on the page match the explanations beside it.</div>
+  </div>
+  <div>
+    <h2>Margin Reader</h2>
+    <p class="proj-meta">Personal project, December 2026. Built with Claude.</p>
+    <p>A friend was reading <em>C++ Concurrency in Action</em> and I wanted to keep up. This is a book reader for the Mac that explains
+       each page beside the original text, so it helps you read the book rather than replacing it.</p>
+    <ul>
+      <li>Opens PDF, EPUB and DjVu files. Each page gets a short summary, an outline and plain-language explanations of its hard terms.</li>
+      <li>Answers questions about a page, a chapter or the whole book, and explains an equation or figure you draw a box around.</li>
+      <li>Quizzes you on the page, and maps how each page fits into its chapter.</li>
+      <li>Turns the code on a page into a small program and opens it in Emacs. On the Mac it runs in a sandbox with no network access and a 20-second limit.</li>
+      <li>Vim-style keys, and color palettes that stay in sync with Emacs.</li>
+    </ul>
+    <div class="tags"><span>JavaScript</span><span>LLM application</span><span>PDF / EPUB / DjVu</span><span>Emacs</span></div>
   </div>
 </div>
 

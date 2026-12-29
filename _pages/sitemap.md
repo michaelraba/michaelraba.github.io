@@ -9,6 +9,7 @@ author_profile: true
 - [Projects]({{ site.baseurl }}/projects/)
   - [MSc: reduced-order modeling of turbulent rotating pipe flow]({{ site.baseurl }}/projects/#pod)
   - [Viscoplastic modeling of solder joints]({{ site.baseurl }}/projects/#anand)
+  - [Margin reader: a book reader that explains each page]({{ site.baseurl }}/projects/#margin-reader)
   - [Software tools]({{ site.baseurl }}/projects/#software)
   - [Ball-on-beam closed-loop control]({{ site.baseurl }}/projects/#ball-on-beam)
   - [Multichamber muffler design]({{ site.baseurl }}/projects/#muffler)
