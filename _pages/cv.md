@@ -38,6 +38,7 @@ out-of-core data pipelines, SVD-based dimensionality reduction and numerical ODE
 
 **Graduate Research and Teaching Assistant**, University of Kentucky &mdash; 2020 to 2023
 
+- Streamlined legacy C++/Fortran code for post-processing and interpolating Nek5000 simulation output.
 - Built an object-oriented MATLAB/Python pipeline for 30 TB of simulation data (70,000+ HDF5 files), with out-of-core snapshot POD and FFT analysis.
 - Taught ME 311 Experimental Design II (design of experiments, statistics in R), ME 330 Fluid Mechanics I and ME 321 Thermodynamics II recitations.
 

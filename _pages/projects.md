@@ -38,6 +38,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
        which matters for rotating heat exchangers and turbomachinery. I used Proper Orthogonal Decomposition (POD) to
        find which flow structures carry the energy and how they change with rotation.</p>
     <ul>
+      <li>Streamlined the legacy C++, Fortran and Python code that post-processes the raw Nek5000 output and interpolates it, ahead of the POD.</li>
       <li>Wrote an object-oriented MATLAB framework that reads the simulation output in chunks (out-of-core, across 70,000+ HDF5 snapshot files), applies FFTs in the periodic directions and computes both classic and snapshot POD.</li>
       <li>Worked with a 30 TB set of high-fidelity Nek5000 DNS cases covering several Reynolds numbers and rotation rates. The analysis presented here covers Re = 5,300 at swirl rates from 0 to 3, about 5 TB reduced to a small set of energy-ranked modes.</li>
       <li>Showed how large-scale motions near the wall weaken as rotation increases, linking the mode energy distribution to relaminarization.</li>

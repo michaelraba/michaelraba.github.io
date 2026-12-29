@@ -29,8 +29,8 @@ I'm looking for a <strong>computational, data or quantitative</strong> role.
     <img src="{{ site.baseurl }}/images/projects/pod-modes.png" alt="POD reconstruction of turbulent pipe flow">
     <div class="proj-body">
       <h3>Reduced-Order Modeling of 30 TB of Turbulence Data</h3>
-      <p>Out-of-core MATLAB/Python pipeline that applies FFTs and snapshot POD (SVD/PCA) to simulation data too large for one machine's memory.</p>
-      <div class="tags"><span>MATLAB</span><span>Python</span><span>HPC</span><span>SVD / PCA</span></div>
+      <p>Post-processing and interpolation of Nek5000 output in C++ and Fortran, then FFTs and snapshot POD (SVD/PCA) in MATLAB, on data too large for one machine's memory.</p>
+      <div class="tags"><span>C++ / Fortran</span><span>MATLAB</span><span>Python</span><span>HPC</span><span>SVD / PCA</span></div>
     </div>
   </a>
 
