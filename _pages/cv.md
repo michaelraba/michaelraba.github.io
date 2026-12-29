@@ -2,7 +2,7 @@
 layout: single
 title: "Resume"
 permalink: /cv/
-excerpt: "Resume of Michael Raba, mechanical engineer (MSc, University of Kentucky)."
+excerpt: "Resume of Michael Raba, applied mathematician and computational engineer."
 author_profile: true
 redirect_from:
   - /resume
@@ -23,8 +23,8 @@ redirect_from:
 
 ## Summary
 
-Mechanical engineer with an MSc from the University of Kentucky (December 2025) and project experience in finite element analysis,
-acoustic simulation, material modeling, machine design and closed-loop controls, backed by strong numerical and programming skills.
+Applied mathematician and computational engineer with a BA in Mathematics and an MSc in Mechanical Engineering, working on
+out-of-core data pipelines, SVD-based dimensionality reduction and numerical ODE/PDE solvers in Python, MATLAB, C++ and Linux HPC environments.
 
 ## Education
 
@@ -32,20 +32,20 @@ acoustic simulation, material modeling, machine design and closed-loop controls,
 
 - MSc, Mechanical Engineering, December 2025. Project: *POD Analysis of Turbulent Pipe Flow and Relaminarization*
 - BA, Mathematics, May 2019
-- Relevant coursework: Machine Design using ANSYS Workbench (ME 514), Engineering Acoustics, Plasticity
+- Relevant coursework: PDEs, Numerical Analysis, Numerical Linear Algebra, Real Analysis, Unix/Linux Systems Programming, State-Space Control
 
 ## Experience
 
 **Graduate Research and Teaching Assistant**, University of Kentucky &mdash; 2020 to 2023
 
+- Built an object-oriented MATLAB/Python pipeline for 30 TB of simulation data (70,000+ HDF5 files), with out-of-core snapshot POD and FFT analysis.
 - Taught ME 311 Experimental Design II (design of experiments, statistics in R), ME 330 Fluid Mechanics I and ME 321 Thermodynamics II recitations.
 
 ## Skills
 
-- **Simulation / CAE:** ANSYS Workbench (Static Structural, Acoustics, nonlinear materials, optimization), SIDLAB, FEA
-- **CAD:** Rhino
-- **Controls / hardware:** Simulink, Arduino, servo actuation, time-of-flight sensing
-- **Programming:** MATLAB, Python (NumPy, Plotly, Flask), C++, Fortran, SQL, R, Linux, LaTeX
-- **Methods:** static and fatigue design (Shigley), reduced-order modeling (POD), constitutive modeling, design of experiments
+- **Programming:** Python (NumPy, SciPy, Pandas, h5py), MATLAB, C++, C, Fortran, SQL, R, Bash
+- **Data / HPC:** out-of-core and chunked I/O, HDF5, GPFS, SLURM, Linux, Git, LaTeX
+- **Methods:** SVD / PCA / POD, FFT and spectral analysis, numerical ODE/PDE integration, state-space modeling, design of experiments
+- **Engineering tools:** Simulink, Arduino, ANSYS Workbench, SIDLAB
 
 Project details are on the [projects page]({{ site.baseurl }}/projects/).

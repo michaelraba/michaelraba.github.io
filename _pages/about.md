@@ -1,7 +1,7 @@
 ---
 permalink: /
-title: "Michael Raba, Mechanical Engineer"
-excerpt: "Mechanical engineer (MSc, University of Kentucky): FEA, acoustics, machine design, controls and computational engineering projects."
+title: "Michael Raba, Computational Engineer"
+excerpt: "Applied mathematician and computational engineer: large-scale data pipelines, reduced-order modeling and numerical solvers."
 author_profile: true
 redirect_from:
   - /about/
@@ -9,10 +9,10 @@ redirect_from:
 ---
 
 <p class="lead-intro">
-I'm a mechanical engineer in Lexington, Kentucky, with an MSc in Mechanical Engineering from the University of Kentucky (December 2025).
-My work spans <strong>finite element analysis</strong>, <strong>acoustic simulation</strong>, <strong>material modeling</strong>,
-<strong>machine design</strong> and <strong>closed-loop controls</strong>, and I write the code to check my own models.
-I'm looking for a hands-on <strong>design, test, simulation or product engineering</strong> role.
+I'm an applied mathematician and computational engineer in Lexington, Kentucky, with a BA in Mathematics and an MSc in Mechanical Engineering
+from the University of Kentucky. I build <strong>large-scale data pipelines</strong>, <strong>reduced-order models (SVD / PCA / POD)</strong>
+and <strong>numerical solvers</strong> in Python, MATLAB and C++ on Linux HPC systems.
+I'm looking for a <strong>computational, data or quantitative</strong> role.
 </p>
 
 <div class="cta-row">
@@ -25,39 +25,30 @@ I'm looking for a hands-on <strong>design, test, simulation or product engineeri
 
 <div class="proj-grid">
 
-  <a class="proj-card" href="{{ site.baseurl }}/projects/#ball-on-beam">
-    <img src="{{ site.baseurl }}/images/projects/ball-on-beam.png" alt="CAD model of the ball-on-beam rig">
-    <div class="proj-body">
-      <h3>Ball-on-Beam Control Rig</h3>
-      <p>Servo-driven beam that balances a ball using a time-of-flight sensor and a feedback controller. Interactive 3D CAD inside.</p>
-      <div class="tags"><span>Controls</span><span>Simulink</span><span>Arduino</span><span>CAD</span></div>
-    </div>
-  </a>
-
-  <a class="proj-card" href="{{ site.baseurl }}/projects/#muffler">
-    <img src="{{ site.baseurl }}/images/projects/muffler.png" alt="Multichamber muffler internal geometry">
-    <div class="proj-body">
-      <h3>Multichamber Muffler</h3>
-      <p>Transmission loss from 0 to 1000 Hz in ANSYS Acoustics, checked against a 1D transfer-matrix model and measured data.</p>
-      <div class="tags"><span>ANSYS Acoustics</span><span>SIDLAB</span><span>NVH</span></div>
-    </div>
-  </a>
-
   <a class="proj-card" href="{{ site.baseurl }}/projects/#pod">
     <img src="{{ site.baseurl }}/images/projects/pod-modes.png" alt="POD reconstruction of turbulent pipe flow">
     <div class="proj-body">
-      <h3>MSc: Turbulent Pipe Flow Reduced-Order Model</h3>
-      <p>MATLAB framework that boils about 5 TB of DNS data down to a handful of energy modes to study how rotation suppresses turbulence.</p>
-      <div class="tags"><span>MATLAB</span><span>CFD data</span><span>POD / ROM</span></div>
+      <h3>Reduced-Order Modeling of 30 TB of Turbulence Data</h3>
+      <p>Out-of-core MATLAB/Python pipeline that applies FFTs and snapshot POD (SVD/PCA) to simulation data too large for one machine's memory.</p>
+      <div class="tags"><span>MATLAB</span><span>Python</span><span>HPC</span><span>SVD / PCA</span></div>
     </div>
   </a>
 
   <a class="proj-card" href="{{ site.baseurl }}/projects/#anand">
     <img src="{{ site.baseurl }}/images/projects/anand-solder.png" alt="Stress versus inelastic strain curves for a solder alloy">
     <div class="proj-body">
-      <h3>Viscoplastic Solder Joint Model</h3>
-      <p>Anand's model coded in Python to predict rate- and temperature-dependent stress in solder, used to check an ANSYS material model.</p>
-      <div class="tags"><span>Python</span><span>ANSYS</span><span>Reliability</span></div>
+      <h3>Nonlinear Viscoplastic Solver</h3>
+      <p>Python time integrator for Anand's coupled nonlinear rate equations, compared with published test data.</p>
+      <div class="tags"><span>Python</span><span>NumPy</span><span>ODEs</span></div>
+    </div>
+  </a>
+
+  <a class="proj-card" href="{{ site.baseurl }}/projects/#ball-on-beam">
+    <img src="{{ site.baseurl }}/images/projects/ball-on-beam.png" alt="CAD model of the ball-on-beam rig">
+    <div class="proj-body">
+      <h3>Ball-on-Beam Feedback Control</h3>
+      <p>Plant dynamics derived and modeled in Simulink, with a feedback controller running on an Arduino from live sensor data.</p>
+      <div class="tags"><span>Controls</span><span>Simulink</span><span>Arduino</span></div>
     </div>
   </a>
 
@@ -66,19 +57,17 @@ I'm looking for a hands-on <strong>design, test, simulation or product engineeri
 ## What I work with
 
 <dl class="skills-grid">
-  <dt>Simulation / CAE</dt>
-  <dd>ANSYS Workbench (Static Structural, Acoustics, nonlinear materials, parameter optimization), SIDLAB, FEA meshing and post-processing</dd>
-  <dt>Design</dt>
-  <dd>Rhino CAD; static and fatigue design of shafts and machine elements (Shigley)</dd>
-  <dt>Controls / hardware</dt>
-  <dd>Simulink, Arduino, servo actuation, time-of-flight sensing</dd>
   <dt>Programming</dt>
-  <dd>MATLAB, Python (NumPy, Plotly, Flask), C++, Fortran, SQL, R, Linux, LaTeX</dd>
+  <dd>Python (NumPy, SciPy, Pandas, h5py, Plotly, Flask), MATLAB, C++, C, Fortran, SQL, R, Bash</dd>
+  <dt>Data / HPC</dt>
+  <dd>Out-of-core and chunked I/O, HDF5, GPFS, SLURM, Linux, Git</dd>
   <dt>Methods</dt>
-  <dd>Reduced-order modeling (POD), constitutive modeling, numerical methods, design of experiments</dd>
+  <dd>SVD / PCA / POD, FFT and spectral analysis, numerical ODE/PDE integration, state-space modeling, design of experiments</dd>
+  <dt>Engineering tools</dt>
+  <dd>Simulink, Arduino, ANSYS Workbench, SIDLAB</dd>
 </dl>
 
-## Currently
+## Get in touch
 
-- Working on a shaft and drivetrain design for a 40 HP, 1750 RPM electric motor, and a ball-on-beam controller with a project team.
-- Open to engineering roles in the Lexington area and to remote simulation or computational roles. The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/raba-m).
+Open to computational, data and quantitative roles, in Lexington, remote, or with relocation to New York.
+The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/raba-m).

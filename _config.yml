@@ -8,10 +8,10 @@
 remote_theme: "mmistakes/minimal-mistakes"
 minimal_mistakes_skin: "dark"
 locale                   : "en-US"
-title                    : "Michael Raba, Mechanical Engineer"
+title                    : "Michael Raba, Computational Engineer"
 title_separator          : "-"
 name                     : &name "Michael Raba"
-description              : &description "Mechanical engineer (MSc, University of Kentucky) in Lexington, KY: FEA, acoustics, machine design, controls and computational engineering projects."
+description              : &description "Applied mathematician and computational engineer (BA Mathematics, MSc Mechanical Engineering, University of Kentucky): data pipelines, reduced-order modeling and numerical solvers."
 url                      : https://michaelraba.github.io # the base hostname & protocol for your site e.g. "https://mmistakes.github.io"
 baseurl                  : "" # the subpath of your site, e.g. "/blog"
 repository               : "michaelraba/michaelraba.github.io"
@@ -63,7 +63,7 @@ facebook:
   username               :
   app_id                 :
   publisher              :
-og_image                 : "projects/ball-on-beam.png" # Open Graph/Twitter default site image (path inside /images/)
+og_image                 : "projects/pod-modes.png" # Open Graph/Twitter default site image (path inside /images/)
 # For specifying social profiles
 # - https://developers.google.com/structured-data/customize/social-profiles
 social:
@@ -83,7 +83,7 @@ analytics:
 author:
   name             : "Michael Raba"
   avatar           : "selfie3.png"
-  bio              : "Mechanical Engineer, MSc 🇺🇸"
+  bio              : "Applied Mathematics & Computational Engineering 🇺🇸"
   location         : "Lexington, Kentucky USA"
   employer         :
   email            :
