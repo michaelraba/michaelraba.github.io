@@ -698,59 +698,66 @@
       el.classList.toggle('done', step > 0 && s < step && !el.querySelector(`[data-s="${step}"]`));
     });
   }
-  // The narrator: the best English voice this device has.
-  function pickVoice() {
-    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-    const en = vs.filter((v) => /^en[-_]/i.test(v.lang));
-    const score = (v) => (/premium|enhanced|natural|neural/i.test(v.name) ? 4 : 0) +
-      (/Ava|Samantha|Daniel|Serena|Karen|Moira|Google US English|Google UK English/i.test(v.name) ? 2 : 0) +
-      (/en[-_]US/i.test(v.lang) ? 1 : 0) - (/compact|novelty|whisper|bad news|bells|boing|bubbles|cellos|jester|organ|trinoids|zarvox/i.test(v.name) ? 10 : 0);
-    return en.sort((x, y) => score(y) - score(x))[0] || null;
-  }
-  function speak(text) {
+  // The narrator: recorded clips (voice/01.m4a …), made on a Mac with make-voice.sh.
+  // One <audio> element is reused, so the first tap unlocks playback for the whole demo (iOS).
+  const narrator = new Audio();
+  narrator.preload = 'auto';
+  function playClip(n) {
+    // Resolves { duration, ended } once the clip starts, or { duration: 0 } if there is no clip.
     return new Promise((resolve) => {
-      const fallback = setTimeout(resolve, 2000 + text.length * 95);   // only if speech never reports back
-      const done = () => { clearTimeout(fallback); resolve(); };
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-      try {
-        const u = new SpeechSynthesisUtterance(text);
-        const v = pickVoice(); if (v) u.voice = v;
-        u.lang = (v && v.lang) || 'en-US'; u.rate = 1.04; u.pitch = 1;
-        u.onend = done; u.onerror = done;
-        speechSynthesis.speak(u);
-      } catch (_) { /* subtitles still run */ }
+      let settled = false;
+      const give = (v) => { if (!settled) { settled = true; resolve(v); } };
+      let endIt;
+      const ended = new Promise((r) => { endIt = r; });
+      narrator.onended = () => endIt();
+      narrator.onerror = () => { give({ duration: 0, ended: Promise.resolve() }); endIt(); };
+      narrator.onloadedmetadata = () => give({ duration: narrator.duration || 0, ended });
+      narrator.src = `voice/${String(n).padStart(2, '0')}.m4a`;
+      const p = narrator.play();
+      if (p && p.catch) p.catch(() => give({ duration: 0, ended: Promise.resolve() }));
+      setTimeout(() => give({ duration: 0, ended: Promise.resolve() }), 2500);
     });
   }
   async function runDemo() {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     demoStop = false;
-    const stop = (ev) => { if (ev.isTrusted) { demoStop = true; try { speechSynthesis.cancel(); } catch (_) { /* ignore */ } } };
+    const stop = (ev) => { if (ev.isTrusted) { demoStop = true; try { narrator.pause(); } catch (_) { /* ignore */ } } };
     window.addEventListener('keydown', stop, true);
     padEl.addEventListener('pointerdown', stop, true);
     if (kbdOn) { ui.showKeyboard(false); render(); }
     demoShow(true);
     const sub = () => demoPanel.querySelector('.demo-sub');
+    const press = async (k, hold) => {
+      const label = DEMO_LABEL[k] || k;
+      const b = [...keypadEl.querySelectorAll('button[data-i]')].find((x) => x.textContent.trim() === label);
+      if (b) lightUp(b, true);
+      if (KS && KS.profile !== 'off') KS.press();
+      disp.feed(k);
+      await wait(hold);
+      if (KS && KS.profile !== 'off') KS.release();
+      unlight();
+    };
+    let n = 0;
     for (const [step, line, keys] of DEMO) {
+      n++;
       if (demoStop) break;
       demoHighlight(step);
       sub().textContent = line.replace('R P N', 'RPN');
-      const talk = speak(line);          // the first call happens inside the tap, which iOS needs
-      await wait(350);
-      for (const k of keys) {
+      const clip = await playClip(n);          // the first play happens inside the tap
+      const t0 = performance.now();
+      const D = clip.duration > 0 ? clip.duration * 1000 : 700 + line.length * 32;
+      // Keys fall between 30% and 90% of the clip, evenly, so they land while the narrator describes them.
+      for (let i = 0; i < keys.length; i++) {
         if (demoStop) break;
-        const label = DEMO_LABEL[k] || k;
-        const b = [...keypadEl.querySelectorAll('button[data-i]')].find((x) => x.textContent.trim() === label);
-        if (b) lightUp(b, true);
-        if (KS && KS.profile !== 'off') KS.press();
-        disp.feed(k);
-        await wait(90);
-        if (KS && KS.profile !== 'off') KS.release();
-        unlight();
-        await wait(110);
+        const at = D * (keys.length === 1 ? 0.6 : 0.3 + 0.6 * i / (keys.length - 1));
+        const dt = at - (performance.now() - t0);
+        if (dt > 0) await wait(dt);
+        await press(keys[i], 80);
       }
-      await talk;
-      await wait(250);
+      if (clip.duration > 0) await clip.ended; else { const left = D - (performance.now() - t0); if (left > 0) await wait(left); }
+      await wait(220);
     }
+    try { narrator.pause(); } catch (_) { /* ignore */ }
     window.removeEventListener('keydown', stop, true);
     padEl.removeEventListener('pointerdown', stop, true);
     if (!demoStop) await wait(1500);

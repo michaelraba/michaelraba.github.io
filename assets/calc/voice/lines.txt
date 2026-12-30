@@ -1,0 +1,9 @@
+Here is the expression. On an ordinary calculator you would be juggling parentheses. In R P N we simply work from the inside out, and the stack remembers every intermediate result for us.
+Two plus three quarters. Two, enter. Three, enter. Four, divide, plus. Eleven quarters.
+Now one half plus one third. The reciprocal key gives us the half and the third directly. Five sixths.
+Multiply. Both factors were already waiting on the stack, so the numerator is finished. No parentheses were needed.
+Now the denominator, again from the inside out. One plus one half: three halves.
+Take the reciprocal. Two thirds.
+One minus that. Notice the one we entered earlier was still sitting underneath, waiting. One third.
+Finally, divide. Fifty five eighths, which is six point eight seven five.
+This is postfix notation: the reverse of the Polish notation that Jan Łukasiewicz introduced in the nineteen twenties. The operator always comes last, so there is never any ambiguity, and never an equals key.
