@@ -651,3 +651,23 @@ html.skeuo .key, html.skeuo .kb { background-size: var(--brush-key-size), 100% 1
 html.skeuo .key.enter, html.skeuo .kb.ret, html.skeuo .key.special, html.skeuo .kb.special,
 html.skeuo .key.hint, html.skeuo .key.flag.on:not(:active):not(.lit), html.skeuo .kb.on:not(:active):not(.lit) { background-size: auto !important; }
 html.skeuo .key, html.skeuo .kb { -webkit-font-smoothing: antialiased; }
+
+/* welcome card: the demo expression */
+.wel-expr { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-size: 19px; line-height: 1.25;
+            text-align: center; padding: 10px 6px; border-radius: 8px; background: #21252b; color: #e6e6e6; overflow-x: auto; }
+.wel-expr .f-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .12em; }
+.wel-expr .f-frac > span { padding: 0 .12em; }
+.wel-expr .f-frac > span:first-child { border-bottom: 1px solid currentColor; }
+.wel-expr > .f-frac { font-size: 1.05em; }
+.wel-par { display: inline-block; vertical-align: middle; font-size: 1.25em; transform: scaleY(1.25); }
+.wel-par.big { font-size: 1.6em; transform: scaleY(1.35); }
+/* the caption that narrates the demo, over the stack */
+#demo-caption { position: absolute; left: 10px; top: 8px; z-index: 6; max-width: calc(100% - 140px);
+  padding: 5px 10px; border-radius: 7px; font: 13px/1.3 var(--mono);
+  background: color-mix(in srgb, var(--bg-alt) 92%, transparent); color: var(--fg); border: 1px solid var(--base-hi);
+  opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s; pointer-events: none; }
+#demo-caption.show { opacity: 1; transform: none; }
+#demo-caption b { color: var(--yellow); }
+html.skeuo #demo-caption { background: rgba(255,255,255,.75); color: #2b2f36; border-color: rgba(0,0,0,.18);
+  font-family: "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+html.skeuo #demo-caption b { color: var(--acc-lo); }

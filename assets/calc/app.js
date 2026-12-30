@@ -653,6 +653,64 @@
 
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
+  // The demo expression:  ((2 + 3/4)(1/2 + 1/3)) / (1 − 1/(1 + 1/2))  =  55/8
+  const fr = (n, d) => `<span class="f-frac"><span>${n}</span><span>${d}</span></span>`;
+  const par = (x, big) => `<span class="wel-par${big ? ' big' : ''}">(</span>${x}<span class="wel-par${big ? ' big' : ''}">)</span>`;
+  const DEMO_EXPR = fr(
+    par('2 + ' + fr('3', '4'), true) + ' ' + par(fr('1', '2') + ' + ' + fr('1', '3'), true),
+    '1 \u2212 ' + fr('1', '1 + ' + fr('1', '2')));
+  const DEMO = [
+    ['2 + 3/4',                  ['2', 'RET', '3', 'RET', '4', '/', '+']],
+    ['1/2 + 1/3',                ['2', '&', '3', '&', '+']],
+    ['multiply: the numerator',  ['*']],
+    ['1 + 1/2',                  ['1', 'RET', '1', 'RET', '2', '&', '+']],
+    ['1 / (1 + 1/2)',            ['&']],
+    ['1 \u2212 that: the denominator', ['-']],
+    ['divide',                   ['/']],
+  ];
+  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER' };
+  let demoCaption = null, demoStop = false;
+  function caption(html) {
+    if (!demoCaption) {
+      demoCaption = document.createElement('div');
+      demoCaption.id = 'demo-caption';
+      document.getElementById('stack-wrap').appendChild(demoCaption);
+    }
+    demoCaption.innerHTML = html;
+    demoCaption.classList.toggle('show', !!html);
+  }
+  async function runDemo() {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    demoStop = false;
+    const stop = (ev) => { if (ev.isTrusted) demoStop = true; };
+    window.addEventListener('keydown', stop, true);
+    padEl.addEventListener('pointerdown', stop, true);
+    if (kbdOn) { ui.showKeyboard(false); render(); }
+    for (const [what, keys] of DEMO) {
+      if (demoStop) break;
+      caption(`<b>${what}</b>`);
+      for (const k of keys) {
+        if (demoStop) break;
+        const label = DEMO_LABEL[k] || k;
+        const b = [...keypadEl.querySelectorAll('button[data-i]')].find((x) => x.textContent.trim() === label);
+        if (b) lightUp(b, true);
+        if (KS && KS.profile !== 'off') KS.press();
+        disp.feed(k);
+        await wait(70);
+        if (KS && KS.profile !== 'off') KS.release();
+        unlight();
+        await wait(75);
+      }
+      await wait(380);
+    }
+    window.removeEventListener('keydown', stop, true);
+    padEl.removeEventListener('pointerdown', stop, true);
+    if (demoStop) { caption(''); return; }
+    caption('= <b>55/8</b> = 6.875 &nbsp;\u2014 no parentheses, no = key');
+    await wait(4500);
+    caption('');
+  }
+
   function showWelcome() {
     const w = document.createElement('div');
     w.id = 'welcome';
@@ -666,9 +724,12 @@
       'it\u2019s modeled on <b>Emacs Calc</b>, which in turn is based on the HP-48 calculators (like the <span style="white-space:nowrap">HP-48GX</span>).</p>' +
       '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
       'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
-      '<p style="margin:0 0 14px">Its power is in manipulating data on the stack. It\u2019s meant for hackers.</p>' +
-      '<button style="width:100%;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Got it</button>' +
-      '</div>';
+      '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever:</p>' +
+      '<div class="wel-expr">' + DEMO_EXPR + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button data-act="demo" style="flex:1;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me</button>' +
+      '<button data-act="close" style="flex:1;padding:10px;border:1px solid #4b5263;border-radius:8px;background:none;color:#d7dae0;font:inherit;cursor:pointer">Got it</button>' +
+      '</div></div>';
     const close = () => {
       w.remove();
       window.removeEventListener('keydown', onKey, true);
@@ -678,7 +739,8 @@
     const onKey = (ev) => {
       if (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); ev.stopImmediatePropagation(); close(); }
     };
-    w.querySelector('button').addEventListener('click', close);
+    w.querySelector('[data-act="close"]').addEventListener('click', close);
+    w.querySelector('[data-act="demo"]').addEventListener('click', () => { close(); setTimeout(runDemo, 250); });
     w.addEventListener('click', (ev) => { if (ev.target === w) close(); });
     window.addEventListener('keydown', onKey, true);
     document.body.appendChild(w);
