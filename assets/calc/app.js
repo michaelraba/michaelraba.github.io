@@ -1296,7 +1296,11 @@
   }
   let seenWelcome = false;
   try { seenWelcome = !!localStorage.getItem(WELCOME_KEY); } catch (_) { /* ignore */ }
-  if (!seenWelcome) showWelcome();
+  // Also open it whenever a new version arrives (after an update, the first launch shows what's there).
+  const VER_KEY = 'calc-seen-version';
+  let seenVersion = null;
+  try { seenVersion = localStorage.getItem(VER_KEY); localStorage.setItem(VER_KEY, window.CALC_VERSION || ''); } catch (_) { /* ignore */ }
+  if (!seenWelcome || (window.CALC_VERSION && seenVersion !== window.CALC_VERSION)) showWelcome();
 
   // ---------- key-grabbing extensions (Vimium etc.) ----------
   // Vimium uses digits and letters for its own commands, so the calculator never
