@@ -947,8 +947,16 @@
     if (on && !demoPanel) {
       demoPanel = document.createElement('div');
       demoPanel.id = 'demo-panel';
-      document.getElementById('stack-wrap').appendChild(demoPanel);
     }
+    // On a phone the panel would cover the whole display, so it goes above the calculator instead,
+    // and the keypad gets shorter to make room. On wider screens it floats over the stack.
+    if (on && demoPanel) {
+      const phone = matchMedia('(max-width: 600px)').matches;
+      const home = phone ? document.getElementById('app') : document.getElementById('stack-wrap');
+      if (demoPanel.parentNode !== home) { if (phone) home.insertBefore(demoPanel, home.firstChild); else home.appendChild(demoPanel); }
+      document.documentElement.classList.toggle('demo-phone', phone);
+    }
+    if (!on) document.documentElement.classList.remove('demo-phone');
     if (on && demo) demoPanel.innerHTML = `<div class="demo-head">${demo.head}</div><div class="demo-expr">${demo.expr}</div><div class="demo-sub"></div>`;
     if (demoPanel) requestAnimationFrame(() => demoPanel.classList.toggle('show', on));
   }

@@ -336,7 +336,7 @@ html.skeuo #app { padding-left: max(10px, env(safe-area-inset-left)); padding-ri
 
 /* ---------- the display: one pane of glass (stack + status bar + echo) ---------- */
 html.skeuo #stack-wrap {
-  margin-top: max(10px, env(safe-area-inset-top));
+  margin-top: 10px;   /* #app already pads for the notch */
   border-radius: 8px 8px 0 0;
   background: linear-gradient(var(--disp-top), var(--disp-bot));
   border: 1px solid rgba(0,0,0,.38); border-bottom: 0;
@@ -836,3 +836,13 @@ html.skeuo #demo-paused { background: rgba(255,255,255,.22); }
 }
 #demo-pause-btn .bar { width: 3px; height: 9px; border-radius: 1px; background: currentColor; }
 #demo-pause-btn:active { transform: translateY(1px); }
+
+/* phones: during a demo the panel sits above the calculator, not over it */
+html.demo-phone #demo-panel { position: relative; left: auto; right: auto; top: auto; flex: none;
+  margin: 8px 10px 0; max-height: 40dvh; overflow-y: auto; z-index: 3; }
+html.demo-phone #pad { height: min(42dvh, 360px); transition: height .25s ease; }
+html.demo-phone .key { font-size: clamp(14px, 4.2vw, 19px); }
+html.demo-phone .key.num, html.demo-phone .key.var { font-size: clamp(17px, 5vw, 22px); }
+html.demo-phone #stack-wrap { margin-top: 6px; }
+html.demo-phone #demo-panel.compact .demo-head, html.demo-phone #demo-panel.compact .demo-expr { display: none; }
+html.demo-phone #demo-panel.compact { top: auto; bottom: auto; }
