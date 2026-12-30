@@ -26,7 +26,9 @@ I'm looking for a <strong>computational, data or quantitative</strong> role.
 <div class="proj-grid">
 
   <a class="proj-card" href="{{ site.baseurl }}/projects/#pod">
-    <img src="{{ site.baseurl }}/images/projects/pod-modes.png" alt="POD reconstruction of turbulent pipe flow">
+    <video src="{{ site.baseurl }}/images/projects/pod-card.mp4" poster="{{ site.baseurl }}/images/projects/pod-card-poster.jpg"
+           autoplay muted loop playsinline preload="metadata"
+           aria-label="Animated 3D turbulent streaks in a non-rotating and a rotating pipe"></video>
     <div class="proj-body">
       <h3>Reduced-Order Modeling of 30 TB of Turbulence Data</h3>
       <p>Post-processing and interpolation of Nek5000 output in C++ and Fortran, then FFTs and snapshot POD (SVD/PCA) in MATLAB, on data too large for one machine's memory.</p>

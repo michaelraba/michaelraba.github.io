@@ -52,6 +52,15 @@ a.proj-card:hover {
   margin: 0;
 }
 
+.proj-card video {
+  width: 100%;
+  aspect-ratio: 10 / 7;
+  object-fit: cover;
+  background: #2a2d33;
+  display: block;
+  margin: 0;
+}
+
 .proj-card .proj-body {
   padding: 0.8em 0.9em 1em;
 }
