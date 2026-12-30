@@ -92,7 +92,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
   <div>
     <h2>Margin Reader</h2>
     <p class="proj-meta">Personal project, December 2026. Built with Claude.</p>
-    <p>A friend was reading <em>C++ Concurrency in Action</em> and I wanted to keep up. This is a book reader, a web app
+    <p>A friend was reading <em>Inference Engineering</em> by Philip Kiely and I wanted to keep up. This is a book reader, a web app
        installed as a desktop app on my Mac, that explains each page beside the original text, so it helps you read the book rather than replacing it.</p>
     <ul>
       <li>Opens PDF, EPUB and DjVu files. Each page gets a short summary, an outline and plain-language explanations of its hard terms.</li>
