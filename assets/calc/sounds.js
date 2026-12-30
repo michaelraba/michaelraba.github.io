@@ -10,8 +10,12 @@
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.9;
-      master.connect(ctx.destination);
+      master.gain.value = 4;
+      // A limiter after the gain, so louder never means distorted.
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12;
+      lim.attack.value = 0.001; lim.release.value = 0.05;
+      master.connect(lim); lim.connect(ctx.destination);
       noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
       const d = noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -56,8 +60,8 @@
       release(t) { burst(t, 1900, 1, 0.11, 0.015); },
     },
     red: {
-      press(t) { burst(t, 1500, 0.8, 0.22, 0.022); thump(t, 125, 70, 0.3, 0.05); },
-      release(t) { burst(t, 1250, 0.8, 0.07, 0.014); },
+      press(t) { burst(t, 1500, 0.8, 0.38, 0.024); thump(t, 125, 70, 0.48, 0.055); },
+      release(t) { burst(t, 1250, 0.8, 0.12, 0.014); },
     },
     topre: {
       press(t) { thump(t, 115, 58, 0.5, 0.075); burst(t, 950, 0.7, 0.3, 0.035, 'lowpass'); },
