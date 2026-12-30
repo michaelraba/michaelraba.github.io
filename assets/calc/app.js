@@ -479,6 +479,54 @@
     disp.feed(key);
   }, true);
 
+  // ---------- metal textures, drawn at the screen's real pixel density ----------
+  // CSS stripes smear on non-Retina screens; these are exactly one device pixel fine.
+  function metalTextures() {
+    const dpr = Math.max(1, Math.min(3, Math.round((window.devicePixelRatio || 1) * 2) / 2));
+    const make = (w, h, draw) => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      draw(c.getContext('2d'), c.width, c.height);
+      return { url: `url(${c.toDataURL('image/png')})`, size: `${w}px ${h}px` };
+    };
+    // Milled keys: fine horizontal streaks, one device pixel tall, of random length.
+    const key = make(240, 120, (g, W, H) => {
+      for (let y = 0; y < H; y++) {
+        let x = -Math.random() * 60;
+        while (x < W) {
+          const len = 12 + Math.random() * 110, a = Math.random() * 0.075;
+          g.fillStyle = Math.random() < 0.55 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 0.55})`;
+          g.fillRect(x, y, len, 1);
+          x += len;
+        }
+      }
+    });
+    // Body: fine bead-blasted grain.
+    const body = make(160, 160, (g, W, H) => {
+      const img = g.createImageData(W, H), d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = Math.random() < 0.5 ? 255 : 0;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = Math.random() * (v ? 16 : 11);
+      }
+      g.putImageData(img, 0, 0);
+    });
+    const s = document.documentElement.style;
+    s.setProperty('--brush-key', key.url); s.setProperty('--brush-key-size', key.size);
+    s.setProperty('--brush-body', body.url); s.setProperty('--brush-body-size', body.size);
+  }
+  try { metalTextures(); } catch (_) { /* fall back to plain gradients */ }
+  // Moving the window to a screen with a different density redraws them.
+  try {
+    let mq = null;
+    const watch = () => {
+      if (mq) mq.removeEventListener('change', onDpr);
+      mq = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      mq.addEventListener('change', onDpr);
+    };
+    function onDpr() { try { metalTextures(); } catch (_) { /* ignore */ } watch(); }
+    watch();
+  } catch (_) { /* ignore */ }
+
   // ---------- skin switch (flat Doom / skeuomorphic) ----------
   const SKIN_KEY = 'calc-skin';
   const metaTheme = document.querySelector('meta[name="theme-color"]');

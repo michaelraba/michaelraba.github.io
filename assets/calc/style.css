@@ -327,7 +327,7 @@ html.skeuo #palette-dot { display: block; }
 /* ---------- body: anodized aluminum, barely brushed ---------- */
 html.skeuo, html.skeuo body {
   background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.018) 1px 2px, transparent 2px 4px),
+    var(--brush-body),
     linear-gradient(#ebecee, #d3d6d9 60%, #c9ccd0);
   color: var(--disp-fg);
 }
@@ -503,7 +503,7 @@ html.skeuo #sound-key { right: 88px; }
 html.skeuo .key, html.skeuo .kb {
   border: 1px solid rgba(0,0,0,.26);
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.025) 1px 2px),
+    var(--brush-key),
     radial-gradient(120% 90% at 50% 35%, #f4f5f6, #e2e4e7 70%, #d8dade);
   box-shadow:
     inset 1px 1px 0 rgba(255,255,255,.95),     /* chamfer catching the light, top-left */
@@ -514,7 +514,7 @@ html.skeuo .key, html.skeuo .kb {
 }
 html.skeuo .key.op, html.skeuo .key.fn, html.skeuo .key.danger, html.skeuo .kb.mod {
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,.03) 1px 2px),
+    var(--brush-key),
     radial-gradient(120% 90% at 50% 35%, #e9ebed, #d3d6da 70%, #c9ccd0);
 }
 /* pressed: backlit. :active while the finger is down, .lit for the afterglow and hardware keys */
@@ -524,7 +524,7 @@ html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .
   color: color-mix(in srgb, var(--acc-lo) 75%, #000);
   text-shadow: 0 0 6px color-mix(in srgb, var(--acc-hi) 70%, transparent), 0 1px 0 rgba(255,255,255,.6);
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,.02) 1px 2px),
+    var(--brush-key),
     radial-gradient(110% 90% at 50% 45%, color-mix(in srgb, var(--acc-hi) 60%, #fff), color-mix(in srgb, var(--acc-hi) 42%, #e4e6e9) 75%);
   box-shadow:
     inset 0 1px 2px rgba(0,0,0,.18),
@@ -553,7 +553,7 @@ html.skeuo[data-palette="true-winter"] .kb:active, html.skeuo[data-palette="true
 html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .kb.lit {
   transform: translateY(1px);
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,.025) 1px 2px),
+    var(--brush-key),
     radial-gradient(120% 90% at 50% 40%, #eceef0, #dcdfe2 70%, #d3d6da);
   box-shadow:
     inset 0 1px 2px rgba(0,0,0,.16),
@@ -568,7 +568,7 @@ html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .
 html.skeuo .key.op:active, html.skeuo .key.fn:active, html.skeuo .key.danger:active, html.skeuo .kb.mod:active,
 html.skeuo .key.op.lit, html.skeuo .key.fn.lit, html.skeuo .key.danger.lit, html.skeuo .kb.mod.lit {
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.03) 1px 2px),
+    var(--brush-key),
     radial-gradient(120% 90% at 50% 40%, #e1e3e6, #cdd0d4 70%, #c4c7cb);
 }
 html.skeuo .kb:active .kc, html.skeuo .kb.lit .kc { color: var(--acc); text-shadow: 0 0 6px color-mix(in srgb, var(--acc-hi) 60%, transparent); }
@@ -605,7 +605,7 @@ html.skeuo[data-palette="true-winter"] .kb.ret:active, html.skeuo[data-palette="
 html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .kb.lit {
   transform: translateY(1px);
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,.03) 1px 2px),
+    var(--brush-key),
     radial-gradient(120% 90% at 50% 40%, #dcdfe2, #cdd0d4 70%, #c5c8cc);
   box-shadow: inset 0 1px 2px rgba(0,0,0,.2), inset -1px -1px 0 rgba(255,255,255,.4), 0 0 1px rgba(0,0,0,.2);
   color: var(--led);
@@ -614,7 +614,7 @@ html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .
 html.skeuo .key.op:active, html.skeuo .key.fn:active, html.skeuo .key.danger:active, html.skeuo .kb.mod:active,
 html.skeuo .key.op.lit, html.skeuo .key.fn.lit, html.skeuo .key.danger.lit, html.skeuo .kb.mod.lit {
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,.035) 1px 2px),
+    var(--brush-key),
     radial-gradient(120% 90% at 50% 40%, #d2d5d9, #c3c6ca 70%, #babdc2);
 }
 html.skeuo .kb:active .kc, html.skeuo .kb.lit .kc { color: var(--led); text-shadow: 0 0 1px var(--led); }
@@ -642,3 +642,12 @@ html.skeuo[data-palette] .key:active, html.skeuo[data-palette] .key.lit,
 html.skeuo[data-palette] .kb:active, html.skeuo[data-palette] .kb.lit { color: var(--led); }
 html.skeuo[data-palette] .key.enter:active, html.skeuo[data-palette] .key.enter.lit,
 html.skeuo[data-palette] .kb.ret:active, html.skeuo[data-palette] .kb.ret.lit { color: #fff; }
+
+/* ---------- textures drawn at the screen's real pixel density (see app.js) ---------- */
+html.skeuo { --brush-key: linear-gradient(transparent, transparent); --brush-body: linear-gradient(transparent, transparent);
+             --brush-key-size: 100% 100%; --brush-body-size: 100% 100%; }
+html.skeuo, html.skeuo body { background-size: var(--brush-body-size), 100% 100%; }
+html.skeuo .key, html.skeuo .kb { background-size: var(--brush-key-size), 100% 100% !important; }
+html.skeuo .key.enter, html.skeuo .kb.ret, html.skeuo .key.special, html.skeuo .kb.special,
+html.skeuo .key.hint, html.skeuo .key.flag.on:not(:active):not(.lit), html.skeuo .kb.on:not(:active):not(.lit) { background-size: auto !important; }
+html.skeuo .key, html.skeuo .kb { -webkit-font-smoothing: antialiased; }
