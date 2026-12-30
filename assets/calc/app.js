@@ -447,12 +447,36 @@
     if (ev.altKey) key = 'M-' + key;
     return key;
   }
-  document.addEventListener('keydown', (ev) => {
+  // Clicking the calculator always gives the page keyboard focus, even if the
+  // address bar or DevTools had it before.
+  const appEl = document.getElementById('app');
+  appEl.tabIndex = -1;
+  appEl.style.outline = 'none';
+  document.addEventListener('pointerdown', () => {
+    window.focus();
+    const a = document.activeElement;
+    if (!a || a === document.body || !appEl.contains(a)) appEl.focus({ preventScroll: true });
+    if (keyDebug) setTimeout(() => keyLog('click, page focus=' + document.hasFocus()), 0);
+  }, true);
+  // Open the page with ?keys to see every key the page receives on the echo line.
+  const keyDebug = /[?&]keys\b/.test(location.search);
+  let keyLogEl = null;
+  function keyLog(line) {
+    if (!keyLogEl) {
+      keyLogEl = document.createElement('pre');
+      keyLogEl.style.cssText = 'position:fixed;top:0;left:0;right:0;margin:0;padding:6px 8px;font:12px ui-monospace,monospace;background:#000c;color:#7f7;z-index:9999;pointer-events:none;white-space:pre-wrap';
+      document.body.appendChild(keyLogEl);
+    }
+    keyLogEl.textContent = (line + '\n' + keyLogEl.textContent).split('\n').slice(0, 8).join('\n');
+  }
+  if (keyDebug) setTimeout(() => keyLog('key test on (page focus=' + document.hasFocus() + ') - click the calculator, then type'), 0);
+  window.addEventListener('keydown', (ev) => {
     const key = emacsKey(ev);
+    if (keyDebug) keyLog(`key=${ev.key} code=${ev.code} shift=${ev.shiftKey} -> ${key || '(ignored)'}`);
     if (!key) return;
     ev.preventDefault();
     disp.feed(key);
-  });
+  }, true);
 
   // ---------- offline support ----------
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
