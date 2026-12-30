@@ -4,7 +4,10 @@
 (function (root) {
   'use strict';
   const { numeric } = root.CalcEngine;
-  const N = 34;   // grid cells per side
+  const N = 60;   // grid cells per side (fine enough for a sharp front)
+  const GRAY_KEY = 'calc-plot-gray';
+  let gray = true;   // default: the grayscale, lit look; ◐ switches to colour
+  try { gray = localStorage.getItem(GRAY_KEY) !== 'color'; } catch (_) { /* ignore */ }
   const fmt = (v) => (Number.isFinite(v) ? String(Number(v.toPrecision(4))) : '—');
 
   // Height colours: deep blue → teal → green → amber (readable on dark and on aluminum).
@@ -24,6 +27,7 @@
       this.el.className = 'plot3d';
       this.el.hidden = true;
       this.el.innerHTML = '<div class="plot-head"><span class="plot-title"></span>' +
+        '<button type="button" class="plot-btn" data-act="gray" title="Grayscale / colour">◐</button>' +
         '<button type="button" class="plot-btn" data-act="reset" title="Reset view">⟲</button>' +
         '<button type="button" class="plot-btn" data-act="close" title="Close">✕</button></div><canvas></canvas>';
       host.appendChild(this.el);
@@ -37,6 +41,12 @@
         if (!b) return;
         if (b.dataset.act === 'close') this.onClose();
         if (b.dataset.act === 'reset') { this.view = { ...this.home }; this.draw(); }
+        if (b.dataset.act === 'gray') {
+          gray = !gray;
+          try { localStorage.setItem(GRAY_KEY, gray ? 'gray' : 'color'); } catch (_) { /* ignore */ }
+          this.say && this.say(gray ? 'Grayscale' : 'Colour'); this.draw();
+        }
+        b.blur();
       });
       this.bindGestures();
       new ResizeObserver(() => { if (!this.el.hidden) this.draw(); }).observe(this.el);
@@ -117,12 +127,38 @@
         if (!zs.every(Number.isFinite)) continue;
         const p = [this.project(m(i), m(j), mz(zs[0])), this.project(m(i + 1), m(j), mz(zs[1])),
           this.project(m(i + 1), m(j + 1), mz(zs[2])), this.project(m(i), m(j + 1), mz(zs[3]))];
-        quads.push({ p, depth: (p[0].depth + p[1].depth + p[2].depth + p[3].depth) / 4, t: ((zs[0] + zs[1] + zs[2] + zs[3]) / 4 - zmin) / (zmax - zmin),
+        quads.push({ m: [[m(i), m(j), mz(zs[0])], [m(i + 1), m(j), mz(zs[1])], [m(i + 1), m(j + 1), mz(zs[2])], [m(i), m(j + 1), mz(zs[3])]], p, depth: (p[0].depth + p[1].depth + p[2].depth + p[3].depth) / 4, t: ((zs[0] + zs[1] + zs[2] + zs[3]) / 4 - zmin) / (zmax - zmin),
           shade: Math.max(0.55, Math.min(1.15, 1 + (zs[0] - zs[2]) / (zmax - zmin) * 2.2)) });
       }
       quads.sort((a, b) => b.depth - a.depth);
-      g.lineWidth = 0.6;
+      g.lineWidth = gray ? 0.35 : 0.6;
+      // Grayscale: real lighting. Each facet's normal, turned with the view, against a soft key light.
+      const { yaw, pitch } = this.view;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const Lx = -0.45, Ly = -0.55, Lz = 0.70, Ll = Math.hypot(Lx, Ly, Lz);   // (screen-right, depth, up), from upper left, in front
+      const lit = (q) => {
+        const [a, b, c, d] = q.m;
+        const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const x1 = nx * cy - ny * sy, y1 = nx * sy + ny * cy;
+        let X = x1, Y = y1 * cp - nz * sp, Z2 = y1 * sp + nz * cp;
+        const l = Math.hypot(X, Y, Z2) || 1; X /= l; Y /= l; Z2 /= l;
+        if (Y > 0) { X = -X; Y = -Y; Z2 = -Z2; }   // light both sides; face the viewer
+        const diff = Math.max(0, (X * Lx + Y * Ly + Z2 * Lz) / Ll);
+        const hx = Lx / Ll, hy = Ly / Ll - 1, hz = Lz / Ll, hl = Math.hypot(hx, hy, hz);   // half-vector to the eye
+        const spec = Math.pow(Math.max(0, (X * hx + Y * hy + Z2 * hz) / hl), 28);
+        return Math.min(1, 0.16 + 0.74 * diff + 0.35 * spec);
+      };
       for (const q of quads) {
+        if (gray) {
+          const v = light ? 30 + 205 * lit(q) : 26 + 214 * lit(q);
+          g.fillStyle = `rgb(${v | 0},${v | 0},${(v + 3) | 0})`;
+          g.strokeStyle = light ? 'rgba(0,0,0,0.16)' : 'rgba(0,0,0,0.28)';
+          g.beginPath(); g.moveTo(q.p[0].x, q.p[0].y);
+          for (let k = 1; k < 4; k++) g.lineTo(q.p[k].x, q.p[k].y);
+          g.closePath(); g.fill(); g.stroke();
+          continue;
+        }
         const [r, gg, b] = ramp(q.t).map((c) => Math.min(255, c * q.shade));
         g.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
         g.strokeStyle = `rgba(${(r * 0.6) | 0},${(gg * 0.6) | 0},${(b * 0.6) | 0},0.9)`;
@@ -139,7 +175,7 @@
       g.textAlign = 'left';
       g.fillText(`z  ${fmt(this.zmin)} … ${fmt(this.zmax)}`, 10, 18);
       // colour key
-      for (let k = 0; k < 60; k++) { const [r, gg, b] = ramp(k / 59); g.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`; g.fillRect(10 + k * 2, 26, 2, 6); }
+      if (!gray) for (let k = 0; k < 60; k++) { const [r, gg, b] = ramp(k / 59); g.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`; g.fillRect(10 + k * 2, 26, 2, 6); }
     }
 
     bindGestures() {

@@ -5,6 +5,11 @@
   'use strict';
   const { numeric, isFormula } = root.CalcEngine;
   const COLORS = ['#51afef', '#da8548', '#98be65', '#c678dd', '#46d9ff', '#ecbe7b', '#ff6c6b'];
+  // Grayscale (the default; ◐ switches): graphite inks, told apart by tone and dash.
+  const GRAYS = ['#f2f2f2', '#b4b4b4', '#8a8a8a', '#d6d6d6', '#9e9e9e', '#6e6e6e', '#c4c4c4'];
+  const DASHES = [[], [7, 4], [2, 3], [10, 3, 2, 3], [4, 4], [1, 2], [12, 6]];
+  const GRAY_KEY = 'calc-plot-gray';
+  const isGray = () => { try { return localStorage.getItem(GRAY_KEY) !== 'color'; } catch (_) { return true; } };
 
   function niceStep(range, maxTicks) {
     const raw = range / Math.max(1, maxTicks);
@@ -29,6 +34,7 @@
       this.el.id = 'plot';
       this.el.hidden = true;
       this.el.innerHTML = '<div class="plot-head"><span class="plot-title"></span>' +
+        '<button type="button" class="plot-btn" data-act="gray" title="Grayscale / colour">◐</button>' +
         '<button type="button" class="plot-btn" data-act="reset" title="Reset view">⟲</button>' +
         '<button type="button" class="plot-btn" data-act="share" title="Save image">⇪</button>' +
         '<button type="button" class="plot-btn" data-act="close" title="Close">✕</button></div><canvas></canvas>';
@@ -46,6 +52,12 @@
         if (b.dataset.act === 'close') this.onClose();
         if (b.dataset.act === 'reset') { this.view = { ...this.home }; this.draw(); }
         if (b.dataset.act === 'share') this.share();
+        if (b.dataset.act === 'gray') {
+          const now = !isGray();
+          try { localStorage.setItem(GRAY_KEY, now ? 'gray' : 'color'); } catch (_) { /* ignore */ }
+          this.draw();
+        }
+        b.blur();
       });
       this.bindGestures();
       new ResizeObserver(() => { if (!this.el.hidden) this.draw(); }).observe(this.el);
@@ -120,6 +132,8 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.fillStyle = '#21242b';
       g.fillRect(0, 0, w, h);
+      const gray = isGray();
+      this.curves.forEach((c, i) => { c.color = gray ? GRAYS[i % GRAYS.length] : COLORS[i % COLORS.length]; c.dash = gray ? DASHES[i % DASHES.length] : []; });
       const { xmin, xmax, ymin, ymax } = this.view;
       const sx = (x) => ((x - xmin) / (xmax - xmin)) * w;
       const sy = (y) => h - ((y - ymin) / (ymax - ymin)) * h;
@@ -162,6 +176,7 @@
         g.strokeStyle = c.color;
         g.lineWidth = 2;
         g.lineJoin = 'round';
+        g.setLineDash(c.dash || []);
         g.beginPath();
         let penDown = false, px = 0, py = 0, xp = 0, yp = NaN;
         for (let i = 0; i <= n; i++) {
@@ -181,6 +196,7 @@
         g.stroke();
       }
 
+      g.setLineDash([]);
       // legend (g k)
       if (this.key && this.curves.length > 1) {
         g.font = '12px ui-monospace, Menlo, monospace';

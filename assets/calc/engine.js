@@ -1508,6 +1508,10 @@
     if (p && p.length === 2) return [S(C('div', C('neg', p[0]), p[1]))];
     if (p && p.length === 3) {
       const [c, b, a] = p;
+      if (isNum(S(b), 0)) {   // a x^2 + c = 0:  x = ±sqrt(-c/a), tidier than the quadratic formula
+        const r = S(C('sqrt', S(C('div', C('neg', c), a))));
+        return isNum(r, 0) ? [r] : [r, S(C('neg', r))];
+      }
       const disc = S(C('sub', C('pow', b, N(2)), C('mul', C('mul', N(4), a), c)));
       const sq = S(C('sqrt', disc));   // a negative discriminant gives complex roots
       const r1 = S(C('div', C('add', C('neg', b), sq), C('mul', N(2), a)));

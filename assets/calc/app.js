@@ -840,7 +840,9 @@
   ];
   // Lagrange multipliers: two power plants share the load at the least fuel cost.
   //   min a x² + b y²  subject to  x + y = Q   →   ∇ℒ = 0 with ℒ = a x² + b y² − λ(x + y − Q)
-  const ks = (s) => s.split(' ').flatMap((t) => (t[0] === "'" && t.length > 1 ? ["'", ...t.slice(1)] : [t]));
+  // "'C RET 12 /" → ["'", 'C', 'RET', '1', '2', '/']: named keys stay whole, everything else is typed letter by letter.
+  const KEYNAMES = new Set(['RET', 'TAB', 'DEL', 'SPC', 'C-u', 'C-g']);
+  const ks = (s) => s.split(' ').flatMap((t) => (KEYNAMES.has(t) ? [t] : [...t]));
   const LAG_HEAD = 'Two power plants \u00b7 share Q megawatts \u00b7 least fuel cost \u00b7 Lagrange multipliers, all symbolic';
   const LAG_EXPR = '<div>min' + op('') + hx(1, '<i>a</i><i>x</i>\u00b2 + <i>b</i><i>y</i>\u00b2') + op('') + 'subject to' + op('') + hx(2, '<i>x</i> + <i>y</i> = <i>Q</i>') + '</div>' +
     '<div style="margin-top:6px">' + hx(3, '\u2112' + op('=') + '<i>a</i><i>x</i>\u00b2 + <i>b</i><i>y</i>\u00b2 \u2212 <i>\u03bb</i>(<i>x</i> + <i>y</i> \u2212 <i>Q</i>)') + '</div>' +
@@ -870,6 +872,40 @@
     [6, '\u03bb = 240 is the marginal cost: what the last megawatt costs. On a power grid, that\'s the price of electricity.', [],
         'And lambda is two forty. That\'s the marginal cost, what one more megawatt would cost. On a real power grid, that\'s the price of electricity.'],
   ];
+  // The porous-medium equation u_t = (u²)_xx and its Barenblatt solution, a weak (H¹, not C¹) solution.
+  const it = (s) => `<i>${s}</i>`;
+  const PME_HEAD = 'Spreading under crowding \u00b7 a nonlinear PDE \u00b7 weak solutions \u00b7 all symbolic';
+  const PME_EXPR = '<div>' + hx(1, it('u\u209c') + op('=') + '(' + it('u') + '\u00b2)' + it('\u2093\u2093')) + op('') +
+      '<small style="opacity:.7">diffusivity 2' + it('u') + ': nonlinear</small></div>' +
+    '<div style="margin-top:6px">' + hx(2, it('u') + op('=') + fr(it('C') + ' \u2212 ' + fr(it('x') + '\u00b2', '12' + it('s') + '\u00b2'), it('s'))) + op(',') + it('t') + op('=') + it('s') + '\u00b3' +
+      op('') + hx(4, 'edge' + op('') + it('x') + op('=') + '\u221a(12' + it('Cs') + '\u00b2)') + '</div>' +
+    '<div style="margin-top:6px">' + hx(3, '\u222c' + op('') + it('u\u03c6\u209c') + op('+') + it('u') + '\u00b2' + it('\u03c6\u2093\u2093') + op('=') + '0') + op('') +
+      hx(5, it('u') + op('\u2208') + it('H') + '\u00b9,' + op('') + it('u') + op('\u2209') + it('C') + '\u00b9') + '</div>' +
+    '<div style="margin-top:6px">' + hx(6, '3-D:' + op('') + it('u') + '(' + it('x') + ',' + op('') + it('t') + ')') + op('') + hx(7, it('C') + op('=') + '1,' + op('') + it('t') + op('=') + '2') + '</div>';
+  const PME = [
+    [0, 'A density u that spreads faster where it\'s crowded: water in soil, gas in rock, animals avoiding crowds. u\u209c = (u\u00b2)\u2093\u2093 is nonlinear. Find the solution, check it, and see why it\'s only a weak one.', [],
+        'Here\'s a nonlinear PDE from a graduate course, with a real use. Something spreads, but it spreads faster where it\'s crowded. Water soaking through soil, gas moving through rock, a population that avoids its own crowds. We\'ll find the solution, check it, and see why it\'s only a weak solution.'],
+    [2, 'The candidate: (C \u2212 x\u00b2/12s\u00b2)/s, with time t = s\u00b3 to keep the powers whole. s s u stores it.', ks("'C RET 'x RET 2 ^ 12 / 's RET 2 ^ / - 's RET / s s u RET"),
+        'Our candidate. C, minus x squared over twelve s squared, all over s. Time is s cubed, so the powers stay whole numbers. S, S, u stores it.'],
+    [1, 'The right side: square it, then a d x twice. ENTER keeps the flux (u\u00b2)\u2093 for later.', ks('RET RET * a d C-u x RET RET a d C-u x RET'),
+        'The right side. Square it, then A, D, x, twice. Enter keeps a copy of the first derivative. That\'s the flux, and we\'ll need it.'],
+    [1, 'The left side: since t = s\u00b3, u\u209c is d/ds \u00f7 3s\u00b2.', ks("'u RET = a d C-u s RET 3 's RET 2 ^ * /"),
+        'The left side. Since t is s cubed, the time derivative is d by d s, over three s squared.'],
+    [1, 'Subtract and expand: 0. It solves the PDE wherever u > 0.', ['TAB', '-', 'a', 'x'],
+        'Subtract, and expand. Zero. It solves the equation wherever u is positive.', { hold: 700 }],
+    [4, 'Where is the edge? u = 0 at x = \u221a(12Cs\u00b2). Past it, u is just 0: unlike heat, it spreads at finite speed.', ks("DEL TAB 12 * 's RET 3 ^ * a x a S C-u x RET"),
+        'Where\'s the edge? Clear the fraction, and solve u equals zero. Past this point u is just zero. Unlike the heat equation, it spreads at a finite speed.', { hold: 700 }],
+    [3, 'The flux at the edge is 0. Nothing leaks out of the corner, so u solves the weak form \u222c u\u03c6\u209c + u\u00b2\u03c6\u2093\u2093 = 0 everywhere.', ['TAB', 's', 'l', 'C-u', ...typed('x = sqrt(12 C s^2)'), 'RET'],
+        'Now the flux at the edge. Zero. Nothing leaks out of the corner, so u solves the weak form of the equation everywhere, front included.', { hold: 700 }],
+    [5, 'But the slope at the edge isn\'t 0: u has a corner. It has a weak derivative (u \u2208 H\u00b9), not a classical one. Same kink as a call payoff (S \u2212 K)\u207a.', ["'", 'u', 'RET', '=', 'a', 'd', 'C-u', 'x', 'RET', 's', 'l', 'C-u', ...typed('x = sqrt(12 C s^2)'), 'RET'],
+        'But the slope at the edge isn\'t zero. U has a corner there, so there\'s no classical derivative. There is a weak one, though. U lives in the Sobolev space H one. It\'s the same kink as a call option\'s payoff.', { hold: 900 }],
+    [6, 'In 3-D: C = 1, back to t, keep u \u2265 0 (f x is max), then g F.', ["'", 'u', 'RET', '=', 's', 'l', 'C-u', ...typed('C = 1, s = t^(1:3)'), 'RET', '0', 'f', 'x', 'g', 'F', 'C-u', ...typed('x, -6, 6, t, 0.1, 4'), 'RET'],
+        'Let\'s see it. C is one, and back to t. Keep the positive part. F, X is max. Then G, F plots it in 3 D. A mound that flattens as it spreads, with a sharp edge you can see.', { hold: 4500, compact: true }],
+    [7, 'Numbers last: at t = 2 the edge is at x = 4.36. It moves like t^\u2153: fast at first, then slower.', ['C-g', 'DEL', 'DEL', 'DEL', 's', 'l', 'C-u', ...typed('C = 1, s = 2^(1:3)'), 'RET'],
+        'Numbers last. At time two, the edge is at four point three six. It moves like the cube root of t. Fast at first, then slower and slower.', { hold: 800 }],
+    [0, 'Nonlinear, a finite-speed front, and a weak solution. All symbolic in RPN, numbers only at the end.', [],
+        'So, a nonlinear equation, a front that moves at a finite speed, and a solution that only makes sense weakly. All symbolic, and numbers only at the end.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
@@ -877,11 +913,12 @@
     irr: { head: IRR_HEAD, expr: IRR_EXPR, steps: IRR, dir: 'irr/' },
     can: { head: CAN_HEAD, expr: CAN_EXPR, steps: CAN, dir: 'can/', symbolic: true },
     lagrange: { head: LAG_HEAD, expr: LAG_EXPR, steps: LAG, dir: 'lagrange/', symbolic: true },
+    pme: { head: PME_HEAD, expr: PME_EXPR, steps: PME, dir: 'pme/', symbolic: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
   const VOICES = ['michael'];
-  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap', "'": "' alg" };
+  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap', "'": "' alg", DEL: 'drop' };
   let demoPanel = null, demoStop = false;
   function demoShow(on, demo) {
     if (on && !demoPanel) {
@@ -987,7 +1024,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', '#c678dd'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', '#56b6c2']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', '#c678dd'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', '#56b6c2'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', '#d19a66']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;

@@ -1,0 +1,11 @@
+Here's a nonlinear PDE from a graduate course, with a real use. Something spreads, but it spreads faster where it's crowded. Water soaking through soil, gas moving through rock, a population that avoids its own crowds. We'll find the solution, check it, and see why it's only a weak solution.
+Our candidate. C, minus x squared over twelve s squared, all over s. Time is s cubed, so the powers stay whole numbers. S, S, u stores it.
+The right side. Square it, then A, D, x, twice. Enter keeps a copy of the first derivative. That's the flux, and we'll need it.
+The left side. Since t is s cubed, the time derivative is d by d s, over three s squared.
+Subtract, and expand. Zero. It solves the equation wherever u is positive.
+Where's the edge? Clear the fraction, and solve u equals zero. Past this point u is just zero. Unlike the heat equation, it spreads at a finite speed.
+Now the flux at the edge. Zero. Nothing leaks out of the corner, so u solves the weak form of the equation everywhere, front included.
+But the slope at the edge isn't zero. U has a corner there, so there's no classical derivative. There is a weak one, though. U lives in the Sobolev space H one. It's the same kink as a call option's payoff.
+Let's see it. C is one, and back to t. Keep the positive part. F, X is max. Then G, F plots it in 3 D. A mound that flattens as it spreads, with a sharp edge you can see.
+Numbers last. At time two, the edge is at four point three six. It moves like the cube root of t. Fast at first, then slower and slower.
+So, a nonlinear equation, a front that moves at a finite speed, and a solution that only makes sense weakly. All symbolic, and numbers only at the end.
