@@ -241,3 +241,172 @@ html, body {
 .f-mat { font-size: 0.82em; }
 .row.matrow { touch-action: pan-x pan-y; }
 .row.matrow .val { min-width: 0; overflow-x: auto; }
+
+/* =====================================================================
+   Skeuomorphic skin (the little switch, top right). Brushed aluminum body,
+   recessed LCD, glossy plastic keys, Aqua gel ENTER, HP-48 shift colors.
+   ===================================================================== */
+
+/* the switch itself: an iOS 6 / Aqua toggle, glossy in either skin */
+#skin-switch {
+  position: absolute; top: 8px; right: 10px; z-index: 3;
+  display: flex; align-items: center; gap: 6px;
+  font: 600 9px/1 "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif;
+  letter-spacing: 0.06em; color: var(--fg-dim); cursor: pointer;
+  -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+#skin-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+#skin-switch .track {
+  position: relative; width: 54px; height: 24px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(#b9b9b9, #eeeeee);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.25);
+}
+#skin-switch .track::before, #skin-switch .track::after {
+  position: absolute; top: 0; height: 100%; width: 30px; display: flex; align-items: center; justify-content: center;
+  font: 700 10px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; transition: transform .18s ease;
+}
+#skin-switch .track::before {   /* ON half (blue), slides in from the left */
+  content: "ON"; left: 0; width: 34px; padding-right: 4px; color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.35);
+  background: linear-gradient(#2f6fd6, #6aa6f4 60%, #7fb5f7);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.45);
+  transform: translateX(-34px);
+}
+#skin-switch .track::after { content: "OFF"; right: 0; color: #666; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+#skin-switch .knob {
+  position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #ffffff, #e9e9e9 45%, #c9c9c9 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,.55), inset 0 -1px 1px rgba(0,0,0,.15), inset 0 1px 0 #fff;
+  transition: transform .18s ease;
+}
+#skin-switch input:checked + .track::before { transform: translateX(0); }
+#skin-switch input:checked + .track::after { transform: translateX(30px); }
+#skin-switch input:checked + .track .knob { transform: translateX(30px); }
+#skin-switch:active .knob { background: radial-gradient(circle at 50% 30%, #f2f2f2, #d9d9d9 45%, #b9b9b9 100%); }
+#skin-switch input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* ---------- body: brushed aluminum ---------- */
+html.skeuo, html.skeuo body {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.035) 1px 2px, rgba(255,255,255,0) 2px 3px),
+    linear-gradient(#d9dcdf, #b4b8bd 55%, #a7abb0);
+  color: #2a2d22;
+}
+html.skeuo #app { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+
+/* ---------- the LCD: stack + mode line + echo area are one recessed panel ---------- */
+html.skeuo #stack-wrap {
+  margin-top: max(10px, env(safe-area-inset-top));
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(#c9d1b5, #b7c09f);
+  box-shadow: inset 0 3px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.35);
+  border: 4px solid #3b3e44; border-bottom: 0;
+}
+html.skeuo #stack { color: #232619; text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+html.skeuo .lvl, html.skeuo .row.empty { color: rgba(35,38,25,.45); }
+html.skeuo .row:last-child .val { color: #15170f; }
+html.skeuo .row:active { background: rgba(35,38,25,.12); }
+html.skeuo .row.doomed { background: rgba(160,40,30,.25); }
+html.skeuo #modeline {
+  margin: 0; border: 4px solid #3b3e44; border-top: 0; border-bottom: 0;
+  background: #2a2d22; color: #b7c09f; text-shadow: none;
+}
+html.skeuo #modeline .buf { color: #dfe6c8; }
+html.skeuo #flags, html.skeuo #arg { color: #f0d080; }
+html.skeuo #side { color: #c9d1b5; }
+html.skeuo #echo {
+  border: 4px solid #3b3e44; border-top: 0; border-radius: 0 0 10px 10px;
+  background: linear-gradient(#b7c09f, #aeb796); color: #232619;
+  box-shadow: inset 0 -2px 6px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.6);
+}
+html.skeuo #echo .prompt { color: #4b2a6b; }
+html.skeuo #echo .cursor { background: #232619; }
+html.skeuo #echo.error { color: #8a1f14; }
+html.skeuo #echo .hint, html.skeuo .wk.dim { color: rgba(35,38,25,.55); }
+html.skeuo .wk b { color: #4b2a6b; }
+html.skeuo #trail { background: linear-gradient(#c9d1b5, #b7c09f); color: #232619; border-bottom-color: rgba(0,0,0,.3); }
+html.skeuo .thead, html.skeuo .ttag { color: #2b4f86; }
+
+/* ---------- keypad well ---------- */
+html.skeuo #pad { background: transparent; margin-top: 8px; }
+html.skeuo #keypad, html.skeuo #kbd { gap: 9px 8px; }
+html.skeuo #keypad:not([data-layer="main"]) { border-top: 0; box-shadow: inset 0 3px 0 -1px #7d4fa6; border-radius: 6px; }
+
+/* plastic keys: a highlight on top, a lip underneath, and they sink when pressed */
+html.skeuo .key, html.skeuo .kb {
+  font-family: "Helvetica Neue", Helvetica, "Lucida Grande", Arial, sans-serif;
+  border-radius: 9px;
+  color: #23262b;
+  text-shadow: 0 1px 0 rgba(255,255,255,.8);
+  background: linear-gradient(#fbfbfb, #e4e5e7 48%, #d5d7da 52%, #c9cbcf);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 1px rgba(0,0,0,.12),
+    0 3px 0 #8d9096,
+    0 4px 5px rgba(0,0,0,.35);
+  transform: translateY(0);
+  transition: transform .05s, box-shadow .05s, filter .05s;
+}
+html.skeuo .key:active, html.skeuo .kb:active {
+  filter: none;
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 3px rgba(0,0,0,.25),
+    0 0 0 #8d9096,
+    0 1px 2px rgba(0,0,0,.3);
+}
+/* digits: the big light keys */
+html.skeuo .key.num { font-weight: 500; }
+/* operators: dark graphite keys */
+html.skeuo .key.op, html.skeuo .key.fn, html.skeuo .key.danger, html.skeuo .kb.mod {
+  color: #f4f5f7; text-shadow: 0 -1px 0 rgba(0,0,0,.6);
+  background: linear-gradient(#6c7078, #4a4e55 48%, #3c4046 52%, #33363c);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 #1c1e22, 0 4px 5px rgba(0,0,0,.4);
+}
+html.skeuo .key.op { color: #bfe0ff; }
+html.skeuo .key.danger { color: #ffb3a8; }
+/* prefix keys: HP-48 purple shift */
+html.skeuo .key.prefix, html.skeuo .kb.is-prefix {
+  color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.4);
+  background: linear-gradient(#b48ad8, #8c5cbf 48%, #7d4fa6 52%, #74479b);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #4a2c66, 0 4px 5px rgba(0,0,0,.35);
+}
+html.skeuo .kb.is-prefix .kc { color: #f1e6ff; }
+/* I (inverse) / flags: HP-48 green-teal shift */
+html.skeuo .key.flag {
+  color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.35);
+  background: linear-gradient(#7fd3c6, #3fa99a 48%, #2f988a 52%, #2a8b7e);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 3px 0 #1d5e55, 0 4px 5px rgba(0,0,0,.35);
+}
+html.skeuo .key.flag.on, html.skeuo .kb.on {
+  color: #3b2400; text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  background: linear-gradient(#ffe39a, #ffc24a 48%, #f5ad22 52%, #f0b53a);
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #a5701a, 0 2px 3px rgba(0,0,0,.3);
+}
+html.skeuo .key.var { color: #2f6b1f; }
+/* ENTER / RET: an Aqua gel button */
+html.skeuo .key.enter, html.skeuo .kb.ret {
+  position: relative; overflow: hidden;
+  color: #fff; letter-spacing: .12em; text-shadow: 0 -1px 0 rgba(0,40,110,.55);
+  background: linear-gradient(#a8d2ff, #5aa8f5 45%, #2f86e8 52%, #3f99f2 80%, #78c0ff);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(0,50,140,.35), 0 3px 0 #1c4f99, 0 4px 6px rgba(0,30,90,.45);
+}
+html.skeuo .key.enter::before, html.skeuo .kb.ret::before {   /* the gloss */
+  content: ""; position: absolute; left: 6%; right: 6%; top: 2px; height: 44%; border-radius: 8px 8px 40% 40% / 8px 8px 12px 12px;
+  background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,.15));
+  pointer-events: none;
+}
+html.skeuo .kb.ret .kc { color: #e8f3ff; }
+html.skeuo .key.enter:active, html.skeuo .kb.ret:active {
+  background: linear-gradient(#7fbaf5, #3f8fe3 45%, #1f6fcf 52%, #2f84de 80%, #5aa8f5);
+  box-shadow: inset 0 2px 4px rgba(0,20,70,.45), 0 0 0 #1c4f99, 0 1px 2px rgba(0,30,90,.4);
+}
+html.skeuo .key.hint { background: none; box-shadow: none; color: #4c5057; text-shadow: 0 1px 0 rgba(255,255,255,.6); transform: none; }
+html.skeuo .kb .kc { color: #2b5fa8; text-shadow: none; }
+html.skeuo .kb.mod .kc, html.skeuo .key.op .kc { color: #bfe0ff; }
+
+/* plot window keeps the LCD look */
+html.skeuo #plot { background: linear-gradient(#c9d1b5, #b7c09f); }
+html.skeuo .plot-head { border-bottom-color: rgba(0,0,0,.3); }
+html.skeuo .plot-title { color: #232619; }
+html.skeuo .plot-btn { background: linear-gradient(#fbfbfb, #d5d7da); color: #23262b; box-shadow: 0 2px 0 #8d9096; }

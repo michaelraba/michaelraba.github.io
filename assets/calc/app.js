@@ -479,6 +479,32 @@
     disp.feed(key);
   }, true);
 
+  // ---------- skin switch (flat Doom / skeuomorphic) ----------
+  const SKIN_KEY = 'calc-skin';
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  function applySkin(skeuo) {
+    document.documentElement.classList.toggle('skeuo', skeuo);
+    if (metaTheme) metaTheme.setAttribute('content', skeuo ? '#c4c8cc' : '#21242b');
+  }
+  let skeuo = false;
+  try { skeuo = localStorage.getItem(SKIN_KEY) === 'skeuo'; } catch (_) { /* ignore */ }
+  applySkin(skeuo);
+  const sw = document.createElement('label');
+  sw.id = 'skin-switch';
+  sw.title = 'Classic look';
+  sw.innerHTML = '<input type="checkbox" aria-label="Classic look"><span class="track"><span class="knob"></span></span>';
+  const swInput = sw.querySelector('input');
+  swInput.checked = skeuo;
+  swInput.addEventListener('change', () => {
+    haptic();
+    applySkin(swInput.checked);
+    try { localStorage.setItem(SKIN_KEY, swInput.checked ? 'skeuo' : 'flat'); } catch (_) { /* ignore */ }
+    swInput.blur();   // keep typing going to the calculator
+  });
+  // Taps on the switch shouldn't count as taps on the stack below it.
+  sw.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  document.getElementById('stack-wrap').appendChild(sw);
+
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
   function showWelcome() {
