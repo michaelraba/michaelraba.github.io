@@ -1005,12 +1005,67 @@
         '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever, even for the delta of a call option:</p>' +
         '<div class="wel-expr">' + DELTA_EXPR + '</div>';
     w.innerHTML =
-      '<div style="max-width:440px;padding:18px 20px;border-radius:12px;background:#2b2f38;color:#d7dae0;font:14px/1.5 ui-monospace,monospace;box-shadow:0 8px 32px #000a">' +
+      '<div class="wel-box"><div class="wel-scroll">' +
       intro +
       '<div class="wel-demos">' + LIST.map(btn).join('') + '</div>' +
       `<button data-act="close" class="wel-close">${again ? 'Done' : 'Got it'}</button>` +
-      '</div>';
+      '</div><div class="wel-rail" aria-hidden="true"><div class="wel-thumb"></div></div></div>';
+    // A scroll rail of our own: phones hide native scrollbars, and this one can be dragged.
+    const sc = w.querySelector('.wel-scroll'), rail = w.querySelector('.wel-rail'), thumb = w.querySelector('.wel-thumb');
+    const syncRail = () => {
+      const h = sc.clientHeight, H = sc.scrollHeight;
+      rail.hidden = H <= h + 2;
+      if (rail.hidden) return;
+      const rh = rail.clientHeight, th = Math.max(28, (rh * h) / H);
+      thumb.style.height = th + 'px';
+      thumb.style.transform = `translateY(${((rh - th) * sc.scrollTop) / (H - h)}px)`;
+    };
+    sc.addEventListener('scroll', syncRail, { passive: true });
+    window.addEventListener('resize', syncRail);
+    let drag = null;
+    rail.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault(); stopTour();
+      rail.setPointerCapture(ev.pointerId);
+      const r = rail.getBoundingClientRect(), th = thumb.offsetHeight;
+      const ty = new DOMMatrix(getComputedStyle(thumb).transform).m42;
+      const onThumb = ev.clientY - r.top >= ty && ev.clientY - r.top <= ty + th;
+      drag = { y0: ev.clientY, t0: onThumb ? ty : ev.clientY - r.top - th / 2 };
+      if (!onThumb) sc.scrollTop = (drag.t0 / (r.height - th)) * (sc.scrollHeight - sc.clientHeight);
+    });
+    rail.addEventListener('pointermove', (ev) => {
+      if (!drag) return;
+      const r = rail.getBoundingClientRect(), th = thumb.offsetHeight;
+      const t = Math.min(r.height - th, Math.max(0, drag.t0 + ev.clientY - drag.y0));
+      sc.scrollTop = (t / (r.height - th)) * (sc.scrollHeight - sc.clientHeight);
+    });
+    const endDrag = () => { drag = null; };
+    rail.addEventListener('pointerup', endDrag);
+    rail.addEventListener('pointercancel', endDrag);
+    // Left alone, the card shows itself off: a slow scroll down to the demos, a pause, and back up.
+    // Any touch, click, wheel or key stops it for good.
+    let tourOn = true, tourRaf = 0, tourTimer = 0;
+    function stopTour() { tourOn = false; cancelAnimationFrame(tourRaf); clearTimeout(tourTimer); }
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const glide = (to, ms, then) => {
+      const from = sc.scrollTop, t0 = performance.now();
+      const step = (now) => {
+        if (!tourOn) return;
+        const t = Math.min(1, (now - t0) / ms);
+        sc.scrollTop = from + (to - from) * ease(t);
+        if (t < 1) tourRaf = requestAnimationFrame(step); else then();
+      };
+      tourRaf = requestAnimationFrame(step);
+    };
+    const tour = () => {
+      const max = sc.scrollHeight - sc.clientHeight;
+      if (!tourOn || max < 8) return;
+      glide(max, 900 + max * 9, () => { tourTimer = setTimeout(() => glide(0, 700 + max * 6, () => { tourTimer = setTimeout(tour, 7000); }), 1800); });
+    };
+    tourTimer = setTimeout(tour, 2500);
+    ['pointerdown', 'wheel', 'touchstart'].forEach((t) => w.addEventListener(t, stopTour, { passive: true }));
     const close = () => {
+      stopTour();
+      window.removeEventListener('resize', syncRail);
       w.remove();
       window.removeEventListener('keydown', onKey, true);
       try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) { /* ignore */ }
@@ -1024,6 +1079,7 @@
     w.addEventListener('click', (ev) => { if (ev.target === w) close(); });
     window.addEventListener('keydown', onKey, true);
     document.body.appendChild(w);
+    requestAnimationFrame(syncRail);
   }
   let seenWelcome = false;
   try { seenWelcome = !!localStorage.getItem(WELCOME_KEY); } catch (_) { /* ignore */ }

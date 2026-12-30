@@ -1,5 +1,5 @@
 /* sw.js — offline cache. Bump VERSION whenever you deploy changes so phones pick them up. */
-const VERSION = 'calc-v41';
+const VERSION = 'calc-v42';
 const FILES = [
   './', 'index.html', 'style.css', 'engine.js', 'units.js', 'algebra.js', 'probability.js', 'commands.js', 'keyboard.js', 'plot.js', 'plot3d.js', 'sounds.js', 'app.js', 'manifest.json',
   'katex/katex.min.js', 'katex/katex.min.css',

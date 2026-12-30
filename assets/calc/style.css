@@ -759,3 +759,13 @@ html.skeuo #info-btn { right: 190px; }
 .row.tex:last-child .katex { font-size: 1.25em; }
 #demo-caption { max-width: calc(100% - 220px); }
 #plot .plot-head, #plot3d .plot-head { padding-right: 216px; }
+
+/* welcome card: scrolls inside the window, with its own rail */
+.wel-box { position: relative; max-width: 440px; width: 100%; max-height: calc(100dvh - 32px); display: flex;
+           border-radius: 12px; background: #2b2f38; color: #d7dae0; font: 14px/1.5 ui-monospace, monospace; box-shadow: 0 8px 32px #000a; overflow: hidden; }
+.wel-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 18px 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.wel-scroll::-webkit-scrollbar { display: none; }
+.wel-rail { position: absolute; top: 10px; bottom: 10px; right: 4px; width: 8px; border-radius: 4px; background: rgba(255,255,255,.06); cursor: pointer; touch-action: none; }
+.wel-rail[hidden] { display: none; }
+.wel-thumb { position: absolute; left: 1px; right: 1px; top: 0; border-radius: 3px; background: rgba(255,255,255,.32); transition: background .15s; }
+.wel-rail:hover .wel-thumb, .wel-rail:active .wel-thumb { background: rgba(255,255,255,.55); }
