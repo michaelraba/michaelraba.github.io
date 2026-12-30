@@ -603,8 +603,8 @@
   // ---------- 2-D pretty print: the stack typeset by KaTeX ----------
   // KaTeX (assets/calc/katex) loads the first time the switch is turned on.
   const PRETTY_KEY = 'calc-pretty';
-  let pretty = false, katexState = 'none';   // none | loading | ready | failed
-  try { pretty = localStorage.getItem(PRETTY_KEY) === 'on'; } catch (_) { /* ignore */ }
+  let pretty = true, katexState = 'none';   // none | loading | ready | failed
+  try { pretty = localStorage.getItem(PRETTY_KEY) !== 'off'; } catch (_) { /* ignore */ }
   function loadKatex() {
     if (katexState !== 'none') return;
     katexState = 'loading';
@@ -838,12 +838,45 @@
     [8, 'Symbols the whole way: one derivative, one solve, and numbers only at the end.', [],
         'Symbols the whole way. One derivative, one solve, and numbers only at the end.'],
   ];
+  // Lagrange multipliers: two power plants share the load at the least fuel cost.
+  //   min a x² + b y²  subject to  x + y = Q   →   ∇ℒ = 0 with ℒ = a x² + b y² − λ(x + y − Q)
+  const ks = (s) => s.split(' ').flatMap((t) => (t[0] === "'" && t.length > 1 ? ["'", ...t.slice(1)] : [t]));
+  const LAG_HEAD = 'Two power plants \u00b7 share Q megawatts \u00b7 least fuel cost \u00b7 Lagrange multipliers, all symbolic';
+  const LAG_EXPR = '<div>min' + op('') + hx(1, '<i>a</i><i>x</i>\u00b2 + <i>b</i><i>y</i>\u00b2') + op('') + 'subject to' + op('') + hx(2, '<i>x</i> + <i>y</i> = <i>Q</i>') + '</div>' +
+    '<div style="margin-top:6px">' + hx(3, '\u2112' + op('=') + '<i>a</i><i>x</i>\u00b2 + <i>b</i><i>y</i>\u00b2 \u2212 <i>\u03bb</i>(<i>x</i> + <i>y</i> \u2212 <i>Q</i>)') + '</div>' +
+    '<div style="margin-top:6px">' + hx(4, '\u2207\u2112 = 0:' + op('') + fr('\u2202\u2112', '\u2202<i>x</i>') + ',' + op('') + fr('\u2202\u2112', '\u2202<i>y</i>') + ',' + op('') + fr('\u2202\u2112', '\u2202<i>\u03bb</i>')) +
+      op('\u21d2') + hx(5, '<i>x</i>, <i>y</i>, <i>\u03bb</i>') + op('') + hx(6, 'a = 2, b = 3, Q = 100') + '</div>';
+  const LAG = [
+    [0, 'Two power plants share a load of Q megawatts. Fuel cost grows with the square of output. How should they split it? Lagrange multipliers, all symbolic.', [],
+        'Two power plants have to supply Q megawatts between them. Each one\'s fuel cost grows with the square of its output. How should they split the load to spend the least? We\'ll use Lagrange multipliers, and keep everything symbolic until the very end.'],
+    [1, 'The cost: \'a \u00d7 x\u00b2, plus b \u00d7 y\u00b2.', ks("'a RET 'x RET 2 ^ * 'b RET 'y RET 2 ^ * +"),
+        'The cost. A, times x squared. Plus b, times y squared.'],
+    [2, 'The constraint, written as zero: x + y \u2212 Q.', ks("'x RET 'y RET + 'Q RET -"),
+        'The constraint, written so it equals zero. X plus y, minus Q.'],
+    [3, 'Times \u03bb, then subtract. That\'s the Lagrangian \u2112.', ks("'lambda RET * -"),
+        'Times lambda, then subtract. That\'s the Lagrangian.', { hold: 600 }],
+    [4, 'The gradient, one piece at a time. ENTER keeps a copy; a d x.', ['RET', 'a', 'd', 'C-u', 'x', 'RET'],
+        'Now the gradient, one piece at a time. Enter keeps a copy. A, D, with respect to x.', { hold: 500 }],
+    [4, 'Swap the copy back up, ENTER, a d y.', ['TAB', 'RET', 'a', 'd', 'C-u', 'y', 'RET'],
+        'Swap the copy back up. Enter, and A, D, with respect to y.', { hold: 500 }],
+    [4, 'Swap again; a d \u03bb gives back the constraint.', ['TAB', 'a', 'd', 'C-u', ...typed('lambda'), 'RET'],
+        'Swap again, and A, D, with respect to lambda. That just gives back the constraint.', { hold: 600 }],
+    [4, 'Pack the three into one vector: v p 3.', ['v', 'p', '3', 'RET'],
+        'Pack all three into one vector. V, P, three.', { hold: 600 }],
+    [5, 'Set the gradient to zero and solve for x, y and \u03bb together: a S.', ['a', 'S', 'C-u', ...typed('x, y, lambda'), 'RET'],
+        'Set the gradient to zero, and solve for x, y, and lambda all at once. A, S. The cheaper plant carries more of the load.', { hold: 1800, compact: true }],
+    [6, 'Now the numbers (s l): a = 2, b = 3, Q = 100. 60 MW and 40 MW.', ['s', 'l', 'C-u', ...typed('a = 2, b = 3, Q = 100'), 'RET'],
+        'Now the numbers. S, L. A is two, b is three, and Q is a hundred megawatts. Sixty and forty.', { hold: 900 }],
+    [6, '\u03bb = 240 is the marginal cost: what the last megawatt costs. On a power grid, that\'s the price of electricity.', [],
+        'And lambda is two forty. That\'s the marginal cost, what one more megawatt would cost. On a real power grid, that\'s the price of electricity.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
     stress: { head: STRESS_HEAD, expr: STRESS_EXPR, steps: STRESS, dir: 'stress/' },
     irr: { head: IRR_HEAD, expr: IRR_EXPR, steps: IRR, dir: 'irr/' },
     can: { head: CAN_HEAD, expr: CAN_EXPR, steps: CAN, dir: 'can/', symbolic: true },
+    lagrange: { head: LAG_HEAD, expr: LAG_EXPR, steps: LAG, dir: 'lagrange/', symbolic: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
@@ -954,7 +987,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', '#c678dd']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', '#c678dd'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', '#56b6c2']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;

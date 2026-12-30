@@ -216,6 +216,72 @@
   // ---------- a S on a vector of equations: systems ----------
   const VEC = (items) => ({ k: 'vec', items });
   const asZero = (e) => (e.k === 'call' && e.f === 'eq' ? C('sub', e.args[0], e.args[1]) : e);
+  // Cramer's rule for small linear systems with symbolic coefficients: each unknown comes out as
+  // one tidy fraction (b Q / (a + b)) instead of the nested mess Gaussian elimination leaves behind.
+  function detNode(M, ctx) {
+    const n = M.length;
+    if (n === 1) return M[0][0];
+    if (n === 2) return C('sub', C('mul', M[0][0], M[1][1]), C('mul', M[0][1], M[1][0]));
+    let acc = null;
+    for (let j = 0; j < n; j++) {
+      if (isNum(M[0][j], 0)) continue;
+      const minor = M.slice(1).map((r) => r.filter((_, k) => k !== j));
+      const t = C('mul', M[0][j], detNode(minor, ctx));
+      acc = acc === null ? (j % 2 ? C('neg', t) : t) : C(j % 2 ? 'sub' : 'add', acc, t);
+    }
+    return acc === null ? N(0) : acc;
+  }
+  // signed terms of an expanded sum, each as [numeric coefficient, rest or null]
+  function termsOf(n, s = 1, out = []) {
+    if (n.k === 'call' && n.f === 'add') { termsOf(n.args[0], s, out); termsOf(n.args[1], s, out); return out; }
+    if (n.k === 'call' && n.f === 'sub') { termsOf(n.args[0], s, out); termsOf(n.args[1], -s, out); return out; }
+    if (n.k === 'call' && n.f === 'neg') return termsOf(n.args[0], -s, out);
+    const fs = [];
+    const flat = (m) => { if (m.k === 'call' && m.f === 'mul') { flat(m.args[0]); flat(m.args[1]); } else fs.push(m); };
+    flat(n);
+    let c = s; const rest = [];
+    for (const f of fs) { if (f.k === 'num') c *= f.v; else if (f.k === 'call' && f.f === 'neg') { c = -c; rest.push(f.args[0]); } else rest.push(f); }
+    // a b Q, not Q b a: lowercase letters first, then capitals, then Greek
+    const key = (m) => { const s = E.formulaToString(m, String); return (/^[a-z]/.test(s) ? '0' : /^[A-Z]/.test(s) ? '1' : '2') + s; };
+    rest.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
+    out.push([c, rest.length ? rest.reduce((x, y) => C('mul', x, y)) : null]);
+    return out;
+  }
+  const gcd = (x, y) => { x = Math.abs(x); y = Math.abs(y); while (y > 1e-9) [x, y] = [y, x % y]; return x; };
+  function rebuild(ts) {
+    let acc = null;
+    for (const [c, r] of ts) {
+      if (c === 0) continue;
+      const mag = Math.abs(c);
+      const t = r === null ? N(mag) : mag === 1 ? r : C('mul', N(mag), r);
+      acc = acc === null ? (c < 0 ? C('neg', t) : t) : C(c < 0 ? 'sub' : 'add', acc, t);
+    }
+    return acc === null ? N(0) : acc;
+  }
+  function tidyRatio(num, den, ctx) {
+    const tn = termsOf(expand(simplify(num, ctx), ctx)), td = termsOf(expand(simplify(den, ctx), ctx));
+    const all = [...tn, ...td].map(([c]) => c).filter((c) => c !== 0);
+    if (!all.length || td.every(([c]) => c === 0)) return null;
+    if (!all.every((c) => Number.isInteger(c))) return null;
+    let g = all.reduce(gcd);
+    const lead = td.find(([c]) => c !== 0)[0];
+    if (lead < 0) g = -g;   // keep the denominator's first term positive
+    const scale = (ts) => ts.map(([c, r]) => [c / g, r]);
+    const n2 = rebuild(scale(tn)), d2 = rebuild(scale(td));
+    return isNum(d2, 1) ? n2 : C('div', n2, d2);
+  }
+  function cramer(A, b, ctx) {
+    const D = detNode(A, ctx);
+    if (isNum(simplify(expand(simplify(D, ctx), ctx), ctx), 0)) return null;
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const Ai = A.map((row, r) => row.map((x, c) => (c === i ? b[r] : x)));
+      const t = tidyRatio(detNode(Ai, ctx), D, ctx);
+      if (!t) return null;
+      out.push(t);
+    }
+    return out;
+  }
   function solveSystem(eqs, vars, ctx, all) {
     const fs = eqs.items.map((e) => simplify(asZero(e), ctx));
     const grads = fs.map((f) => vars.map((v) => simplify(derivative(f, v, ctx), ctx)));
@@ -225,6 +291,12 @@
       const zero = Object.fromEntries(vars.map((v) => [v, 0]));
       const A = VEC(grads.map((r) => VEC(r)));
       const b = VEC(fs.map((f) => simplify(C('neg', substitute(f, zero)), ctx)));
+      const symbolicCoef = [...grads.flat(), ...b.items].some((g) => g.k !== 'num');
+      if (symbolicCoef && vars.length <= 4) {
+        let xs = null;
+        try { xs = cramer(grads, b.items, ctx); } catch (e) { if (!(e instanceof CalcError)) throw e; }
+        if (xs) return [VEC(vars.map((v, i) => C('eq', V(v), xs[i])))];
+      }
       let xs;
       try { xs = simplify(C('div', b, A), ctx); } catch (e) {
         if (/Singular/.test(e.message)) throw new CalcError('No unique solution — the equations are dependent or inconsistent');

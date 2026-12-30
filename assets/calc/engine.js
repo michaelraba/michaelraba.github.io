@@ -2258,8 +2258,10 @@
       this.mapTop((t) => {
         const r = simplify(substitute(t, env), this.ctx);
         // an equation such as  r = (355 / (4 pi))^(1/3): work out each side that has no variables left
-        if (r.k === 'call' && r.f === 'eq') return { ...r, args: r.args.map(toNum) };
-        return toNum(r);
+        // ... and inside a vector, e.g. the [x = …, y = …] that a S gives for a system
+        const fin = (n) => (n.k === 'vec' ? { ...n, items: n.items.map(fin) }
+          : n.k === 'call' && n.f === 'eq' ? { ...n, args: n.args.map(toNum) } : toNum(n));
+        return fin(r);
       });
     }
     evalNumeric() {                                                                          // N

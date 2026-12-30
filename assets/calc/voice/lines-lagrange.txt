@@ -1,0 +1,11 @@
+Two power plants have to supply Q megawatts between them. Each one's fuel cost grows with the square of its output. How should they split the load to spend the least? We'll use Lagrange multipliers, and keep everything symbolic until the very end.
+The cost. A, times x squared. Plus b, times y squared.
+The constraint, written so it equals zero. X plus y, minus Q.
+Times lambda, then subtract. That's the Lagrangian.
+Now the gradient, one piece at a time. Enter keeps a copy. A, D, with respect to x.
+Swap the copy back up. Enter, and A, D, with respect to y.
+Swap again, and A, D, with respect to lambda. That just gives back the constraint.
+Pack all three into one vector. V, P, three.
+Set the gradient to zero, and solve for x, y, and lambda all at once. A, S. The cheaper plant carries more of the load.
+Now the numbers. S, L. A is two, b is three, and Q is a hundred megawatts. Sixty and forty.
+And lambda is two forty. That's the marginal cost, what one more megawatt would cost. On a real power grid, that's the price of electricity.
