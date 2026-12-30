@@ -556,6 +556,16 @@
   const soundUp = () => { if (soundKey && KS) KS.release(); soundKey = null; };
   padEl.addEventListener('pointerup', soundUp, true);
   padEl.addEventListener('pointercancel', () => { soundKey = null; }, true);
+  // Your real keyboard too: down on keydown, up on keyup; no machine-gun on auto-repeat.
+  const soundDown = new Set();
+  window.addEventListener('keydown', (ev) => {
+    if (!KS || KS.profile === 'off' || ev.repeat || ev.metaKey || document.getElementById('welcome')) return;
+    if (!emacsKey(ev) || /^(Shift|Control|Alt|Meta|CapsLock)/.test(ev.key)) return;
+    soundDown.add(ev.code); KS.press();
+  }, true);
+  window.addEventListener('keyup', (ev) => {
+    if (soundDown.delete(ev.code) && KS) KS.release();
+  }, true);
 
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
