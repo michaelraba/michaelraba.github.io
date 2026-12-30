@@ -535,7 +535,8 @@
     if (metaTheme) metaTheme.setAttribute('content', skeuo ? '#e3e5e7' : '#21242b');
   }
   let skeuo = false;
-  try { skeuo = localStorage.getItem(SKIN_KEY) === 'skeuo'; } catch (_) { /* ignore */ }
+  skeuo = true;   // default: the aluminum look (Graphite palette)
+  try { skeuo = localStorage.getItem(SKIN_KEY) !== 'flat'; } catch (_) { /* ignore */ }
   applySkin(skeuo);
   const sw = document.createElement('label');
   sw.id = 'skin-switch';
@@ -574,6 +575,7 @@
   // ---------- key-switch sounds ----------
   const KS = window.KeySounds;
   const SOUND_KEY = 'calc-switch-sound';
+  if (KS) KS.profile = 'red';   // default: Cherry MX Red
   try { const v = localStorage.getItem(SOUND_KEY); if (KS && KS.profiles.includes(v)) KS.profile = v; } catch (_) { /* ignore */ }
   const sk = document.createElement('button');
   sk.id = 'sound-key'; sk.type = 'button'; sk.setAttribute('aria-label', 'Key switch sound');
@@ -660,13 +662,13 @@
   const par = (x) => `<span class="wel-par big">(</span>${x}<span class="wel-par big">)</span>`;
   const hx = (s, x) => `<span class="hx" data-s="${s}">${x}</span>`;
   const sp = '\u00a0', op = (o) => sp + o + sp;
-  const DEMO_HEAD = 'Call delta \u00b7 Black\u2013Scholes \u00b7 S 105 \u00b7 K 100 \u00b7 r 5% \u00b7 \u03c3 20% \u00b7 T \u00bd';
-  const DEMO_EXPR = hx(11, 'N' + par(hx(10, fr(
+  const DELTA_HEAD = 'Call delta \u00b7 Black\u2013Scholes \u00b7 S 105 \u00b7 K 100 \u00b7 r 5% \u00b7 \u03c3 20% \u00b7 T \u00bd';
+  const DELTA_EXPR = hx(11, 'N' + par(hx(10, fr(
     hx(7, hx(2, 'ln' + par(hx(1, fr('105', '100')))) + op('+') +
           hx(6, par(hx(5, '0.05' + op('+') + hx(4, fr(hx(3, '0.2\u00b2'), '2')))) + op('\u00b7') + '0.5')),
     hx(9, '0.2' + op('\u00b7') + hx(8, '\u221a0.5'))))));
   // [step to highlight, subtitle, keys, what the narrator says]
-  const DEMO = [
+  const DELTA = [
     [0, 'Here\'s the delta of a call option, straight out of Black-Scholes. On a regular calculator, you\'d be juggling ten parentheses. With RPN, you don\'t type a single one. You just work from the inside out, and the stack keeps track of everything.', [],
         'Here\'s the delta of a call option, straight out of Black-Scholes. On a regular calculator, you\'d be juggling ten parentheses. With RPN, you don\'t type a single one. You just work from the inside out, and the stack keeps track of everything.'],
     [1, 'First, spot over strike: 105 ENTER 100 ÷', ['1', '0', '5', 'RET', '1', '0', '0', '/'],
@@ -694,18 +696,47 @@
     [12, '31 keystrokes, zero parentheses, and you saw every step along the way. That\'s the beauty of RPN.', [],
         'Thirty-one keystrokes, zero parentheses, and you saw every step along the way. That\'s the beauty of RPN.'],
   ];
+  // The second demo: is this shaft going to yield?  von Mises stress and a safety factor (Shigley).
+  //   n = Sy / √(σx² − σxσy + σy² + 3τ²)   with σx = 80, σy = 20, τ = 30 MPa, Sy = 250 MPa.
+  const rad = (x) => `<span class="f-sqrt"><span class="f-rad">\u221a</span><span class="f-under">${x}</span></span>`;
+  const STRESS_HEAD = 'Safety factor \u00b7 von Mises \u00b7 \u03c3x 80 \u00b7 \u03c3y 20 \u00b7 \u03c4 30 \u00b7 Sy 250 MPa';
+  const STRESS_EXPR = 'n' + op('=') + hx(6, fr('250', hx(5, rad(
+    hx(1, '80\u00b2') + op('\u2212') + hx(2, '80\u00b720') + op('+') + hx(3, '20\u00b2') + op('+') + hx(4, '3\u00b730\u00b2')))));
+  const STRESS = [
+    [0, 'Now a machine design problem: is this shaft going to yield? On a regular calculator you\'d be writing squares and square roots on scratch paper. Here, the stack is the scratch paper.', [],
+        'Now a machine design problem. Is this shaft going to yield? On a regular calculator, you\'d be writing squares and square roots on scratch paper. Here, the stack is the scratch paper.'],
+    [1, 'Bending stress, 80: 80 ENTER ENTER \u00d7. The second ENTER copies it, so that\'s 80\u00b2.', ['8', '0', 'RET', 'RET', '*'],
+        'Bending stress, eighty. Eighty, enter, enter, times. The second enter copies it, so that\'s eighty squared.'],
+    [2, 'The cross term: 80 ENTER 20 \u00d7, then minus.', ['8', '0', 'RET', '2', '0', '*', '-'],
+        'The cross term. Eighty, enter, twenty, times, then minus.'],
+    [3, 'Twenty squared, the same trick, then plus.', ['2', '0', 'RET', 'RET', '*', '+'],
+        'Twenty squared, the same trick, then plus.'],
+    [4, 'Shear stress, 30. Square it, times 3, and add it in.', ['3', '0', 'RET', 'RET', '*', '3', '*', '+'],
+        'Shear stress, thirty. Square it, times three, and add it in.'],
+    [5, 'Square root: the von Mises stress, about 89 MPa.', ['Q'],
+        'Square root. That\'s the von Mises stress, about eighty-nine megapascals.'],
+    [6, 'Yield strength 250: type it, swap so the two are in the right order, and divide.', ['2', '5', '0', 'TAB', '/'],
+        'The yield strength is two-fifty. Type it, swap, so the two are in the right order, and divide.'],
+    [7, 'A safety factor of 2.8. The shaft is fine, and you never wrote down a single number.', [],
+        'A safety factor of two point eight. The shaft is fine, and you never wrote down a single number.'],
+  ];
+  // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
+  const DEMOS = {
+    delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
+    stress: { head: STRESS_HEAD, expr: STRESS_EXPR, steps: STRESS, dir: 'stress/' },
+  };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
   const VOICES = ['michael'];
   const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap' };
   let demoPanel = null, demoStop = false;
-  function demoShow(on) {
+  function demoShow(on, demo) {
     if (on && !demoPanel) {
       demoPanel = document.createElement('div');
       demoPanel.id = 'demo-panel';
-      demoPanel.innerHTML = `<div class="demo-head">${DEMO_HEAD}</div><div class="demo-expr">${DEMO_EXPR}</div><div class="demo-sub"></div>`;
       document.getElementById('stack-wrap').appendChild(demoPanel);
     }
+    if (on && demo) demoPanel.innerHTML = `<div class="demo-head">${demo.head}</div><div class="demo-expr">${demo.expr}</div><div class="demo-sub"></div>`;
     if (demoPanel) requestAnimationFrame(() => demoPanel.classList.toggle('show', on));
   }
   function demoHighlight(step) {
@@ -720,7 +751,7 @@
   // One <audio> element is reused, so the first tap unlocks playback for the whole demo (iOS).
   const narrator = new Audio();
   narrator.preload = 'auto';
-  function playClip(n, voice) {
+  function playClip(n, voice, dir) {
     // Resolves { duration, ended } once the clip starts, or { duration: 0 } if there is no clip.
     return new Promise((resolve) => {
       let settled = false;
@@ -730,20 +761,21 @@
       narrator.onended = () => endIt();
       narrator.onerror = () => { give({ duration: 0, ended: Promise.resolve() }); endIt(); };
       narrator.onloadedmetadata = () => give({ duration: narrator.duration || 0, ended });
-      narrator.src = `voice/${voice}/${String(n).padStart(2, '0')}.m4a`;
+      narrator.src = `voice/${voice}/${dir || ''}${String(n).padStart(2, '0')}.m4a`;
       const p = narrator.play();
       if (p && p.catch) p.catch(() => give({ duration: 0, ended: Promise.resolve() }));
       setTimeout(() => give({ duration: 0, ended: Promise.resolve() }), 2500);
     });
   }
-  async function runDemo() {
+  async function runDemo(which) {
+    const demo = DEMOS[which] || DEMOS.delta;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     demoStop = false;
     const stop = (ev) => { if (ev.isTrusted) { demoStop = true; try { narrator.pause(); } catch (_) { /* ignore */ } } };
     window.addEventListener('keydown', stop, true);
     padEl.addEventListener('pointerdown', stop, true);
     if (kbdOn) { ui.showKeyboard(false); render(); }
-    demoShow(true);
+    demoShow(true, demo);
     const sub = () => demoPanel.querySelector('.demo-sub');
     const press = async (k, hold) => {
       const label = DEMO_LABEL[k] || k;
@@ -757,12 +789,12 @@
     };
     let n = 0;
     const voice = VOICES[Math.floor(Math.random() * VOICES.length)];
-    for (const [step, line, keys] of DEMO) {
+    for (const [step, line, keys] of demo.steps) {
       n++;
       if (demoStop) break;
       demoHighlight(step);
       sub().textContent = line;
-      const clip = await playClip(n, voice);   // the first play happens inside the tap
+      const clip = await playClip(n, voice, demo.dir);   // the first play happens inside the tap
       const t0 = performance.now();
       const D = clip.duration > 0 ? clip.duration * 1000 : 700 + line.length * 32;
       // Keys fall between 30% and 90% of the clip, evenly, so they land while the narrator describes them.
@@ -797,10 +829,11 @@
       '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
       'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
       '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever, even for the delta of a call option:</p>' +
-      '<div class="wel-expr">' + DEMO_EXPR + '</div>' +
-      '<div style="display:flex;gap:8px;margin-top:14px">' +
-      '<button data-act="demo" style="flex:1;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me</button>' +
-      '<button data-act="close" style="flex:1;padding:10px;border:1px solid #4b5263;border-radius:8px;background:none;color:#d7dae0;font:inherit;cursor:pointer">Got it</button>' +
+      '<div class="wel-expr">' + DELTA_EXPR + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+      '<button data-act="demo" data-demo="delta" style="flex:1 1 40%;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me: call delta</button>' +
+      '<button data-act="demo" data-demo="stress" style="flex:1 1 40%;padding:10px;border:0;border-radius:8px;background:#98c379;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me: shaft stress</button>' +
+      '<button data-act="close" style="flex:1 1 100%;padding:10px;border:1px solid #4b5263;border-radius:8px;background:none;color:#d7dae0;font:inherit;cursor:pointer">Got it</button>' +
       '</div></div>';
     const close = () => {
       w.remove();
@@ -812,7 +845,7 @@
       if (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); ev.stopImmediatePropagation(); close(); }
     };
     w.querySelector('[data-act="close"]').addEventListener('click', close);
-    w.querySelector('[data-act="demo"]').addEventListener('click', () => { close(); runDemo(); });
+    w.querySelectorAll('[data-act="demo"]').forEach((b) => b.addEventListener('click', () => { close(); runDemo(b.dataset.demo); }));
     w.addEventListener('click', (ev) => { if (ev.target === w) close(); });
     window.addEventListener('keydown', onKey, true);
     document.body.appendChild(w);

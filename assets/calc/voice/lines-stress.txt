@@ -1,0 +1,8 @@
+Now a machine design problem. Is this shaft going to yield? On a regular calculator, you'd be writing squares and square roots on scratch paper. Here, the stack is the scratch paper.
+Bending stress, eighty. Eighty, enter, enter, times. The second enter copies it, so that's eighty squared.
+The cross term. Eighty, enter, twenty, times, then minus.
+Twenty squared, the same trick, then plus.
+Shear stress, thirty. Square it, times three, and add it in.
+Square root. That's the von Mises stress, about eighty-nine megapascals.
+The yield strength is two-fifty. Type it, swap, so the two are in the right order, and divide.
+A safety factor of two point eight. The shaft is fine, and you never wrote down a single number.
