@@ -727,21 +727,33 @@
   //   then a bond's price over yield and maturity:  P = 100/(1+y)ⁿ + 5·(1 − 1/(1+y)ⁿ)/y
   const typed = (t) => [...t].map((ch) => (ch === ' ' ? 'SPC' : ch));
   const IRR_HEAD = 'Return on an investment \u00b7 pay 1000, get 300, 400, 500 \u00b7 then a bond\u2019s price surface';
-  const IRR_EXPR = '<div>' + hx(3, hx(1, '\u22121000' + op('+') + fr('300', '1 + r') + op('+') + fr('400', '(1 + r)\u00b2') + op('+') + fr('500', '(1 + r)\u00b3')) + op('=') + '0') + '</div>' +
-    '<div style="margin-top:6px">' + hx(4, 'P(y, n)' + op('=') + fr('100', '(1 + y)\u207f') + op('+') + '5\u00b7' + fr('1 \u2212 (1 + y)\u207b\u207f', 'y')) + '</div>';
+  const r1 = () => hx(1, '1 + r');
+  const IRR_EXPR = '<div>' + hx(6, hx(4, '\u22121000' + op('+') + fr('300', r1()) + op('+') +
+      hx(3, fr('400', '(' + r1() + ')\u00b2') + op('+') + fr('500', '(' + r1() + ')\u00b3'))) + op('=') + '0') + '</div>' +
+    '<div style="margin-top:6px">' + hx(7, 'P(y, n)' + op('=') + fr('100', '(1 + y)\u207f') + op('+') + '5\u00b7' + fr('1 \u2212 (1 + y)\u207b\u207f', 'y')) + '</div>';
+  // Algebraic entry only puts the variables on the stack ('r, 'y, 'n); everything else is RPN.
   const IRR = [
-    [0, 'Now something algebraic. Pay 1000 today, get 300, 400 and 500 back over three years. What\'s the return? It\'s the rate where this equals zero.', [],
-        'Now something algebraic. Pay a thousand today, and get three hundred, four hundred, and five hundred back over three years. What\'s the return? It\'s the rate where this equals zero.'],
-    [1, 'Type it in just like it\'s written. The apostrophe starts algebraic entry, so it stays a formula.', ["'", ...typed('-1000 + 300/(1+r) + 400/(1+r)^2 + 500/(1+r)^3'), 'RET'],
-        'Type it in just like it\'s written. The apostrophe starts algebraic entry, so it stays a formula, not a number.'],
-    [2, 'Graph it: g f, rate from 0 to 30%. It crosses zero a little under 10%.', ['g', 'f', 'C-u', ...typed('r, 0, 0.3'), 'RET'],
-        'Graph it. G, F, rate from zero to thirty percent. You can see it cross zero a little under ten percent.', { compact: true, hold: 1800 }],
-    [3, 'Solve for it: a R finds the root, starting from 10%. 8.9%: the internal rate of return.', ['C-g', 'a', 'R', 'C-u', ...typed('r, 0.1'), 'RET'],
-        'Now solve for it. A, R finds the root, starting from ten percent. Eight point nine percent. That\'s the internal rate of return.'],
-    [4, 'And in 3-D: a bond\'s price over yield and years to maturity (g F). Long bonds swing much harder when rates move.', ["'", ...typed('100/(1+y)^n + 5*(1-1/(1+y)^n)/y'), 'RET', 'g', 'F', 'C-u', ...typed('y, 0.01, 0.1, n, 1, 30'), 'RET'],
-        'And in three dimensions. Here\'s a bond\'s price as a function of yield and years to maturity. Long bonds swing much harder when rates move. That\'s duration, and you can see it.', { compact: true, hold: 2500 }],
-    [5, 'Algebra, a solver and two graphs, all on the same stack.', ['C-g'],
-        'Algebra, a solver, and two graphs, all on the same stack.'],
+    [0, 'A return calculation: pay 1000 today, get 300, 400 and 500 back over three years. The return is the rate where this equals zero, and we\'ll build it entirely on the stack.', [],
+        'Here\'s a return calculation. Pay a thousand today, and get three hundred, four hundred, and five hundred back over three years. The return is the rate where this equals zero, and we\'ll build it entirely on the stack.'],
+    [1, 'Algebra only for the variable: \'r ENTER 1 +. That\'s 1 + r, typed once.', ["'", 'r', 'RET', '1', '+'],
+        'Algebra only for the variable. Apostrophe r, enter, one, plus. That\'s one plus r, typed once.'],
+    [1, 'ENTER ENTER: three copies, one for each year.', ['RET', 'RET'],
+        'Enter, enter. Now there are three copies, one for each year.'],
+    [3, '500 swap \u00f7, 400 + swap \u00f7. Each copy gets used right where we need it.', ['5', '0', '0', 'TAB', '/', '4', '0', '0', '+', 'TAB', '/'],
+        'Five hundred, swap, divide. Add four hundred, swap, divide again. Each copy gets used right where we need it.'],
+    [4, '300 + swap \u00f7, 1000 \u2212. The whole formula, and we never typed 1 + r again.', ['3', '0', '0', '+', 'TAB', '/', '1', '0', '0', '0', '-'],
+        'Add three hundred, swap, divide, and take off the thousand. That\'s the whole formula, and we never typed one plus r again.'],
+    [4, 'Graph it: g f, rate from 0 to 30%. It crosses zero a little under 10%.', ['g', 'f', 'C-u', ...typed('r, 0, 0.3'), 'RET'],
+        'Graph it. G, F, rate from zero to thirty percent. It crosses zero a little under ten percent.', { compact: true, hold: 1800 }],
+    [6, 'Solve for it: a R, starting from 10%. 8.9%: the internal rate of return.', ['C-g', 'a', 'R', 'C-u', ...typed('r, 0.1'), 'RET'],
+        'Solve for it. A, R, starting from ten percent. Eight point nine percent. That\'s the internal rate of return.'],
+    [7, 'A bond\'s price, the same way: \'y 1 + \'n ^, ENTER to copy it, 100 over one copy, 1/x of the other for the coupons, \u00d7 5, \u00f7 y, +.',
+        ["'", 'y', 'RET', '1', '+', "'", 'n', 'RET', '^', 'RET', '1', '0', '0', 'TAB', '/', 'TAB', '&', '1', 'TAB', '-', '5', '*', "'", 'y', 'RET', '/', '+'],
+        'Now a bond\'s price, built the same way. One plus y, to the n, and enter to copy it. A hundred over one copy, one over the other for the coupons, times five, over y, and add.'],
+    [7, 'In 3-D (g F): price over yield and years to maturity. Long bonds swing much harder when rates move.', ['g', 'F', 'C-u', ...typed('y, 0.01, 0.1, n, 1, 30'), 'RET'],
+        'And in three dimensions: price over yield and years to maturity. Long bonds swing much harder when rates move. That\'s duration, and you can see it.', { compact: true, hold: 2500 }],
+    [9, 'Algebra for the variables, RPN for everything else, and two graphs, all on the same stack.', ['C-g'],
+        'Algebra for the variables, R P N for everything else, and two graphs, all on the same stack.'],
   ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
