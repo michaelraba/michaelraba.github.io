@@ -122,6 +122,11 @@ a.proj-card:hover {
   height: 300px;
 }
 
+.proj-detail--single {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6em;
+}
+
 .proj-detail .proj-wide {
   grid-column: 1 / -1;
 }

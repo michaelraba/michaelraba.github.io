@@ -26,14 +26,22 @@ the decks open in a new tab and use the arrow keys to move between slides.
 
 <p class="section-label">Computation and data</p>
 
-<div class="proj-detail" id="pod">
-  <div>
-    <img src="{{ site.baseurl }}/images/projects/pod-modes.png" alt="Reconstructed versus original turbulent velocity field in a pipe cross-section">
-    <div class="media-note">A turbulent snapshot (right) rebuilt from a small number of POD modes (left).</div>
-  </div>
+<div class="proj-detail proj-detail--single" id="pod">
   <div>
     <h2>MSc Project: Reduced-Order Modeling of Turbulent Rotating Pipe Flow</h2>
     <p class="proj-meta">MSc, University of Kentucky, 2020&ndash;2025; final presentation December 2025</p>
+  </div>
+  <div class="proj-wide">
+    <video src="{{ site.baseurl }}/images/projects/pod-anim.mp4" poster="{{ site.baseurl }}/images/projects/pod-anim-poster.jpg"
+           autoplay muted loop playsinline preload="metadata"
+           aria-label="Animated 3D turbulent pipe flow without and with rotation, next to POD reconstructions of the inlet cross-section"></video>
+    <div class="media-note">Re = 5,300, 60 consecutive DNS time steps. Left: slow (blue) and fast (orange) streaks,
+      isosurfaces of the axial velocity fluctuation u&prime;<sub>z</sub> = &plusmn;0.18 U<sub>b</sub>, in a non-rotating pipe (S = 0) and a rotating one (S = 2);
+      surfaces lightly smoothed for display. Right: the inlet cross-section at the same instant, the true field next to its reconstruction
+      from the 10 most energetic POD modes (36% of the fluctuation energy at S = 0, 58% at S = 2), with the leading mode&rsquo;s coefficient over time.</div>
+  </div>
+
+  <div>
     <p>When a pipe spins about its own axis, turbulence in the flow can be suppressed and the flow partly relaminarizes,
        which matters for rotating heat exchangers and turbomachinery. I used Proper Orthogonal Decomposition (POD) to
        find which flow structures carry the energy and how they change with rotation.</p>
@@ -48,15 +56,6 @@ the decks open in a new tab and use the arrow keys to move between slides.
       <a class="btn-link" href="{{ site.baseurl }}/assets/msc/msc.html" target="_blank" rel="noopener">Final MSc presentation</a>
       <a class="btn-link" href="{{ site.baseurl }}/assets/mikePres/qme.html" target="_blank" rel="noopener">How the MATLAB code is organized</a>
     </div>
-  </div>
-  <div class="proj-wide">
-    <video src="{{ site.baseurl }}/images/projects/pod-anim.mp4" poster="{{ site.baseurl }}/images/projects/pod-anim-poster.jpg"
-           autoplay muted loop playsinline preload="metadata"
-           aria-label="Animated 3D turbulent pipe flow without and with rotation, next to POD reconstructions of the inlet cross-section"></video>
-    <div class="media-note">Re = 5,300, 60 consecutive DNS time steps. Left: slow (blue) and fast (orange) streaks,
-      isosurfaces of the axial velocity fluctuation u&prime;<sub>z</sub> = &plusmn;0.18 U<sub>b</sub>, in a non-rotating pipe (S = 0) and a rotating one (S = 2);
-      surfaces lightly smoothed for display. Right: the inlet cross-section at the same instant, the true field next to its reconstruction
-      from the 10 most energetic POD modes (36% of the fluctuation energy at S = 0, 58% at S = 2), with the leading mode&rsquo;s coefficient over time.</div>
   </div>
 </div>
 
