@@ -478,6 +478,52 @@
     disp.feed(key);
   }, true);
 
+  // ---------- key-grabbing extensions (Vimium etc.) ----------
+  // Vimium uses digits and letters for its own commands, so the calculator never
+  // sees them. Pages can't turn Vimium off, so detect it and tell the user how.
+  const NOTE_KEY = 'calc-extension-note-dismissed';
+  let noteShown = false;
+  function vimiumOnPage() {
+    try {
+      if (document.querySelector('[class*="vimium" i], [id*="vimium" i], vimium-hud, vimium-hint')) return true;
+      for (const el of document.documentElement.children) {
+        const sr = el.shadowRoot;
+        if (sr && /vimium/i.test(sr.innerHTML)) return true;
+      }
+    } catch (_) { /* ignore */ }
+    return false;
+  }
+  function showExtensionNote(why) {
+    if (noteShown) return;
+    try { if (localStorage.getItem(NOTE_KEY)) return; } catch (_) { /* ignore */ }
+    noteShown = true;
+    const n = document.createElement('div');
+    n.id = 'ext-note';
+    n.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:9998;padding:10px 36px 10px 12px;border-radius:8px;background:#3a2f1e;color:#f5d38a;font:13px/1.4 ui-monospace,monospace;box-shadow:0 4px 16px #0008';
+    n.innerHTML = '<b>NB:</b> ' + (why === 'vimium' ? 'Vimium is' : 'A browser extension (e.g. Vimium) is') +
+      ' catching this page\u2019s keys, so typing won\u2019t reach the calculator. ' +
+      'Turn it off for this page: click the Vimium icon, leave <i>Keys</i> empty, Save, reload. ' +
+      '(Or press <b>i</b> for Vimium insert mode.) The on-screen keys work either way.' +
+      '<button aria-label="Dismiss" style="position:absolute;top:6px;right:8px;background:none;border:0;color:inherit;font-size:18px;cursor:pointer">\u00d7</button>';
+    n.querySelector('button').addEventListener('click', () => {
+      n.remove();
+      try { localStorage.setItem(NOTE_KEY, '1'); } catch (_) { /* ignore */ }
+    });
+    document.body.appendChild(n);
+  }
+  // 1) Vimium's own elements on the page.
+  const checkVimium = () => { if (vimiumOnPage()) showExtensionNote('vimium'); };
+  setTimeout(checkVimium, 800);
+  setTimeout(checkVimium, 3000);
+  // 2) A key came up that never went down for us: something swallowed the keydown.
+  const downCodes = new Set();
+  window.addEventListener('keydown', (ev) => downCodes.add(ev.code), true);
+  window.addEventListener('keyup', (ev) => {
+    const swallowed = /^(Digit|Key|Numpad)/.test(ev.code) && !ev.metaKey && !ev.ctrlKey && !downCodes.has(ev.code);
+    downCodes.delete(ev.code);
+    if (swallowed) showExtensionNote(vimiumOnPage() ? 'vimium' : 'other');
+  }, true);
+
   // ---------- offline support ----------
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     // When a new version takes over, reload once so the page runs the new files.
