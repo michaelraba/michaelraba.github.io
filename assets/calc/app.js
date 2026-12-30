@@ -1174,9 +1174,45 @@
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+      if (hadController && !reloaded && !updating) { reloaded = true; location.reload(); }
     });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    const regP = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
+
+    // Is this copy out of date? Browsers only look for a new version when the page is opened,
+    // and a phone can keep an installed app open (or frozen in the background) for days.
+    // So ask the server for its version.js on start, on coming back to the app, and every half hour.
+    // If it differs from the version running here, fetch the new one and reload into it.
+    // The stack is saved, so a reload loses nothing; it waits until no demo or prompt is open.
+    const RUNNING = window.CALC_VERSION || '';
+    let updating = false;
+    const busy = () => !!document.getElementById('demo-panel') || !!disp.mini || !!document.getElementById('welcome');
+    function reloadWhenIdle() {
+      if (reloaded) return;
+      if (busy()) { setTimeout(reloadWhenIdle, 1500); return; }
+      reloaded = true; location.reload();
+    }
+    async function checkVersion() {
+      if (updating || !RUNNING || !navigator.onLine) return;
+      let latest = '';
+      try {
+        const r = await fetch(`version.js?t=${Date.now()}`, { cache: 'no-store' });
+        if (!r.ok) return;
+        latest = (/CALC_VERSION\s*=\s*'([^']+)'/.exec(await r.text()) || [])[1] || '';
+      } catch (_) { return; }   // offline: keep running the cached copy
+      if (!latest || latest === RUNNING) return;
+      updating = true;
+      ui.say(`Updating to the new version (${latest.replace('calc-', '')})…`);
+      const reg = await regP;
+      try { if (reg) await reg.update(); } catch (_) { /* ignore */ }
+      // The new worker takes over (controllerchange → reload). If it doesn't within 8 s, reload anyway:
+      // the worker is network-first, so a reload fetches the new files.
+      setTimeout(reloadWhenIdle, 8000);
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) reloadWhenIdle(); });
+    setTimeout(checkVersion, 2500);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+    window.addEventListener('online', checkVersion);
+    setInterval(checkVersion, 30 * 60 * 1000);
   }
 
   window.__calc = { calc, disp, KEYMAP };   // handy for debugging in the console
