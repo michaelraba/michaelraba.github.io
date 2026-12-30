@@ -21,7 +21,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
   <a href="#software">Software tools</a>
   <a href="#ball-on-beam">Ball-on-beam control</a>
   <a href="#muffler">Muffler acoustics</a>
-  <a href="#calc">RPN calculator</a>
+  <a href="#calc">Teaching RPN calculator</a>
 </div>
 
 <p class="section-label">Computation and data</p>
@@ -189,16 +189,24 @@ the decks open in a new tab and use the arrow keys to move between slides.
     <div class="media-note">Left: a cubic and its symbolic derivative on the stack. Right: plotting a formula from the stack.</div>
   </div>
   <div>
-    <h2>Calc: an RPN Calculator</h2>
+    <h2>Calc: a Teaching RPN Calculator</h2>
     <p class="proj-meta">Personal project, 2026</p>
-    <p>A stack-based calculator modeled on Emacs Calc. It runs in the browser, installs to an iPhone home screen and works offline.</p>
+    <p>A calculator for working a problem out where other people can follow it. It gets the answer, and it can also show how:
+       every step of a routine sits on the stack, in order, where you can see it. Modeled on Emacs Calc, it runs in the browser,
+       installs as an app and works offline.</p>
     <ul>
-      <li>Formulas live on the stack next to numbers, with symbolic derivatives and integrals, simplification, equation solving and numeric root finding.</li>
-      <li>Plots formulas straight from the stack, with pan, zoom and trace.</li>
-      <li>Uses Emacs Calc's key sequences, with undo/redo, stored variables and an on-screen Emacs keyboard.</li>
-      <li>Plain JavaScript with no dependencies. The math engine is kept separate from the interface so it can be tested on its own.</li>
+      <li><b>Walks through problems.</b> Narrated demos type each key in real time and highlight the part of the formula being built:
+          an option&rsquo;s delta, a shaft&rsquo;s von Mises stress, bond yields, a Lagrange-multiplier problem, and a nonlinear PDE checked
+          symbolically and drawn in 3-D. The trail records every operation, so any routine can be read back step by step.</li>
+      <li><b>Symbols first, numbers last.</b> Derivatives, integrals, simplification and solving equations or whole systems, all on the stack;
+          then one command plugs in every value at once. Results can be typeset as 2-D math and plotted in 2-D or 3-D.</li>
+      <li><b>Moves between formats.</b> Copy any result as LaTeX for a paper or slides. Vectors and matrices go in and out as
+          JSON-style arrays, which makes it a quick helper when programming, and a formula typed anywhere else can be pasted straight onto the stack.</li>
+      <li>Emacs Calc&rsquo;s key sequences, with undo/redo, stored variables and an on-screen Emacs keyboard. Plain JavaScript, with the
+          math engine kept separate from the interface so it can be tested on its own; the one library is KaTeX, for typesetting.</li>
+      <li><b>Next:</b> a Chrome extension and a system-wide hotkey, so it opens over whatever you&rsquo;re working in.</li>
     </ul>
-    <div class="tags"><span>JavaScript</span><span>Symbolic math</span><span>Parsing</span><span>Numerical methods</span></div>
+    <div class="tags"><span>JavaScript</span><span>Symbolic math</span><span>Teaching</span><span>LaTeX</span><span>Numerical methods</span></div>
     <div class="proj-links">
       <a class="btn-link" href="{{ site.baseurl }}/assets/calc/" target="_blank" rel="noopener">Open Calc</a>
     </div>
