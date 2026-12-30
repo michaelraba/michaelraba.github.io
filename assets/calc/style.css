@@ -811,3 +811,27 @@ html.skeuo #demo-paused { background: rgba(255,255,255,.22); }
 .wel-box[data-theme="light-summer"] .wel-thumb { background: rgba(0,0,0,.25); }
 .wel-box[data-theme="light-summer"] .wel-rail { background: rgba(0,0,0,.06); }
 .wel-box[data-theme="light-summer"] .wel-demo b { filter: saturate(1.05) brightness(.9); }
+
+/* TRAIL: a small engraved pill, top left, with an LED that lights while the trail shows */
+#trail-btn {
+  position: absolute; top: 8px; left: 10px; z-index: 5; height: 20px; padding: 0 8px 0 6px; border-radius: 10px; cursor: pointer;
+  display: flex; align-items: center; gap: 5px; touch-action: manipulation;
+  font: 700 8.5px/1 "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; letter-spacing: .08em; color: #4a4f57;
+  border: 1px solid rgba(0,0,0,.3); background: linear-gradient(#fbfbfc, #dcdee2);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.3); text-shadow: 0 1px 0 rgba(255,255,255,.8);
+}
+#trail-btn .led { width: 6px; height: 6px; border-radius: 50%; background: #9a9ea4; box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
+#trail-btn.on .led { background: var(--acc, #5a8fd8); box-shadow: 0 0 4px var(--acc, #5a8fd8), inset 0 -1px 1px rgba(0,0,0,.2); }
+#trail-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+#trail { padding-top: 34px; }
+#trail .tval.tex { overflow-x: auto; white-space: nowrap; }
+
+/* the demo's pause key, next to TRAIL */
+#demo-pause-btn {
+  position: absolute; top: 8px; left: 74px; z-index: 9; width: 30px; height: 20px; border-radius: 10px; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 3px; touch-action: manipulation;
+  border: 1px solid rgba(0,0,0,.3); background: linear-gradient(#fbfbfc, #dcdee2); color: #3e434b;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.3);
+}
+#demo-pause-btn .bar { width: 3px; height: 9px; border-radius: 1px; background: currentColor; }
+#demo-pause-btn:active { transform: translateY(1px); }

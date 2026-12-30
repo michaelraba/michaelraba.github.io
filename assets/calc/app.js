@@ -257,6 +257,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   let prettyHTML = () => null;   // set up with the 2-D switch below
+  let trailBtn = null;           // the TRAIL button, top left
   function renderStack() {
     const s = calc.stack;
     const big = calc.mode.lang === 'big';
@@ -290,10 +291,13 @@
       trailEl.scrollTop = 0;
       return;
     }
+    if (trailBtn) trailBtn.classList.toggle('on', trailOn);
     if (!trailOn) return;
-    const rows = disp.trail.slice(-200).map((e) =>
-      `<div class="trow"><span class="ttag">${esc(e.tag)}</span><span class="tval">${esc(calc.format(e.value))}</span></div>`);
-    trailEl.innerHTML = `<div class="thead">*Calc Trail* <span>(t d or tap to close)</span></div>${rows.join('') || '<div class="trow empty">empty</div>'}`;
+    const rows = disp.trail.slice(-200).map((e) => {
+      const tex = prettyHTML(e.value);
+      return `<div class="trow"><span class="ttag">${esc(e.tag)}</span><span class="tval${tex != null ? ' tex' : ''}">${tex != null ? tex : esc(calc.format(e.value))}</span></div>`;
+    });
+    trailEl.innerHTML = `<div class="thead">*Calc Trail* <span>(every operation, oldest first · t d or tap to close)</span></div>${rows.join('') || '<div class="trow empty">empty</div>'}`;
     trailEl.scrollTop = trailEl.scrollHeight;
   }
 
@@ -400,6 +404,7 @@
   padEl.addEventListener('click', (ev) => { if (swallowClick) { ev.stopPropagation(); ev.preventDefault(); swallowClick = false; } }, true);
   $('modeline').addEventListener('click', () => { ui.showKeyboard(!kbdOn); render(); });
   trailEl.addEventListener('click', () => { trailOn = false; panel = null; render(); });
+  // (if the trail is showing when the panel above closes, keep the button in step)
 
   // Stack rows: tap to copy that level to the top, swipe left to delete it.
   let drag = null;
@@ -650,6 +655,15 @@
   info.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   info.addEventListener('click', () => { haptic(); info.blur(); showWelcome(); });
   document.getElementById('stack-wrap').appendChild(info);
+
+  // ---------- TRAIL: every operation the calculator did, like Emacs Calc's *Calc Trail* (t d) ----------
+  trailBtn = document.createElement('button');
+  trailBtn.id = 'trail-btn'; trailBtn.type = 'button';
+  trailBtn.title = 'Trail: every operation so far (t d)'; trailBtn.setAttribute('aria-label', 'Show the trail of operations');
+  trailBtn.innerHTML = '<span class="led"></span>TRAIL';
+  trailBtn.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  trailBtn.addEventListener('click', () => { haptic(); trailBtn.blur(); ui.toggleTrail(); render(); });
+  document.getElementById('stack-wrap').appendChild(trailBtn);
   // Press on the way down, release on the way up, like a real switch.
   let soundKey = null;
   padEl.addEventListener('pointerdown', (ev) => {
@@ -1041,6 +1055,13 @@
       '<div class="dp-hint">Paused \u00b7 tap to resume</div>';
     veil.hidden = true;
     document.getElementById('stack-wrap').appendChild(veil);
+    // and a small pause key in the top bar, for stepping away
+    const pk = document.createElement('button');
+    pk.id = 'demo-pause-btn'; pk.type = 'button'; pk.title = 'Pause the demo'; pk.setAttribute('aria-label', 'Pause the demo');
+    pk.innerHTML = '<span class="bar"></span><span class="bar"></span>';
+    pk.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    pk.addEventListener('click', (ev) => { ev.stopPropagation(); pk.blur(); if (paused) resume(); else pause(); });
+    document.getElementById('stack-wrap').appendChild(pk);
     function pause() {
       if (paused || demoStop) return;
       paused = true; pauseStart = performance.now();
@@ -1133,6 +1154,7 @@
     stackEl.removeEventListener('pointerup', eat, true);
     document.removeEventListener('visibilitychange', onHide);
     veil.remove();
+    pk.remove();
     demoActive = false;
     if (!demoStop) await tick(1500);
     demoShow(false);
