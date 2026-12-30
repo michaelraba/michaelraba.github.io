@@ -957,6 +957,66 @@
       setTimeout(() => give({ duration: 0, ended: Promise.resolve() }), 2500);
     });
   }
+  // ---------- natural key timing for the demos ----------
+  // Human inter-key intervals are right-skewed: well modelled by a log-normal (keystroke-dynamics
+  // studies fit log-normal or ex-Gaussian curves), with longer pauses at "chunk" boundaries, where
+  // the typist decides what comes next, and quick bursts inside a chunk (the digits of 355, the
+  // letters of "sqrt"). So each gap = (median for its kind of transition) · e^(σ·z), z ~ N(0, 1).
+  // Then the gaps are scaled to fill the same window of the clip the keys always had (30% → 90%),
+  // so the keys still land while the narrator describes them, whatever the dice say.
+  const gauss = () => {   // Box–Muller, clipped to ±2.5σ so no pause is absurd
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.max(-2.5, Math.min(2.5, Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)));
+  };
+  const lognorm = (median, sigma) => median * Math.exp(sigma * gauss());
+  const PREFIX = new Set(['a', 's', 'v', 'g', 'f', 'm', 'd', 'u', 'b', 'k', 't']);
+  const isChar = (k) => k.length === 1 && /[A-Za-z0-9.,:()^_=\-+*/ ]/.test(k);
+  function keySchedule(keys, D) {
+    const start = D * 0.3, end = D * 0.9;
+    if (keys.length === 1) return { at: [D * (0.55 + 0.1 * Math.random())], hold: [lognorm(90, 0.25)] };
+    // what each transition is, and its median gap (relative units) and spread
+    let inPrompt = false;   // after C-u or a prompt-opening command: typing text into the minibuffer
+    const gaps = [];
+    for (let i = 1; i < keys.length; i++) {
+      const p = keys[i - 1], k = keys[i];
+      if (p === 'C-u') inPrompt = true;
+      if (k === 'RET' && inPrompt) { gaps.push(lognorm(1.5, 0.35)); inPrompt = false; continue; }   // check, then commit
+      if (inPrompt) { gaps.push(k === 'SPC' || p === 'SPC' ? lognorm(1.15, 0.4) : lognorm(0.85, 0.35)); continue; }
+      let m, s;
+      if (k === p) { m = 0.7; s = 0.25; }                                   // the same key again: a quick double tap
+      else if (p === 'RET') { m = 1.8; s = 0.45; }                          // a new chunk starts
+      else if (p === "'") { m = 0.9; s = 0.3; }                             // ' then the variable
+      else if (PREFIX.has(p) && /^[a-zA-Z]$/.test(k) && gaps.length && keys[i - 2] !== p && !isChar(keys[i - 2] || '')) { m = 0.8; s = 0.3; }   // second key of a prefix (a d)
+      else if (/^[0-9.]$/.test(p) && /^[0-9.]$/.test(k)) { m = 0.75; s = 0.3; }   // inside a number
+      else if (/^[+\-*/^&=]$/.test(k)) { m = 1.35; s = 0.4; }               // an operator: a small decision
+      else if (k === 'TAB' || k === 'DEL' || k === 'C-g') { m = 1.5; s = 0.4; }
+      else if (k === 'C-u') { m = 1.2; s = 0.3; }
+      else { m = 1.25; s = 0.4; }                                          // anything else: a new thought
+      gaps.push(lognorm(m, s));
+    }
+    // fit the gaps to the window: leave 0–6% of it unused at random, so the last key isn't always on the mark
+    const W = (end - start) * (1 - 0.06 * Math.random());
+    const MIN = 55;                                                        // faster than ~18 keys/s isn't human
+    let sum = gaps.reduce((x, y) => x + y, 0), g = gaps.map((x) => (x / sum) * W);
+    for (let pass = 0; pass < 4; pass++) {                                 // keep every gap above the floor,
+      const short = g.filter((x) => x < MIN).length;                       // taking the time from the long ones
+      if (!short) break;
+      const need = g.reduce((acc, x) => acc + Math.max(0, MIN - x), 0);
+      const longSum = g.reduce((acc, x) => acc + (x > MIN ? x : 0), 0);
+      g = g.map((x) => (x < MIN ? MIN : x - (need * x) / longSum));
+    }
+    const at = [start];
+    g.forEach((x) => at.push(at[at.length - 1] + x));
+    // key-down to key-up (dwell): also log-normal, ~85 ms, but never past the next press
+    const hold = at.map((t, i) => {
+      const next = i + 1 < at.length ? at[i + 1] - t : 400;
+      return Math.max(25, Math.min(lognorm(85, 0.25), next * 0.6));
+    });
+    return { at, hold };
+  }
+
   async function runDemo(which) {
     const demo = DEMOS[which] || DEMOS.delta;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -990,13 +1050,14 @@
       const clip = await playClip(n, voice, demo.dir);   // the first play happens inside the tap
       const t0 = performance.now();
       const D = clip.duration > 0 ? clip.duration * 1000 : 700 + line.length * 32;
-      // Keys fall between 30% and 90% of the clip, evenly, so they land while the narrator describes them.
+      // Keys fall between 30% and 90% of the clip, so they land while the narrator describes them,
+      // with human rhythm inside that window (keySchedule).
+      const plan = keys.length ? keySchedule(keys, D) : null;
       for (let i = 0; i < keys.length; i++) {
         if (demoStop) break;
-        const at = D * (keys.length === 1 ? 0.6 : 0.3 + 0.6 * i / (keys.length - 1));
-        const dt = at - (performance.now() - t0);
+        const dt = plan.at[i] - (performance.now() - t0);
         if (dt > 0) await wait(dt);
-        await press(keys[i], keys.length > 12 ? 35 : 80);
+        await press(keys[i], plan.hold[i]);
       }
       if (clip.duration > 0) await clip.ended; else { const left = D - (performance.now() - t0); if (left > 0) await wait(left); }
       await wait(220 + (opt.hold || 0));
