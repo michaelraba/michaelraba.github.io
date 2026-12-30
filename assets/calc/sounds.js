@@ -1,22 +1,23 @@
 /* sounds.js — synthesized key-switch sounds (Web Audio, no sample files).
-   Profiles: off, blue (clicky), brown (tactile), red (linear), topre (rubber dome thock). */
+   Each sound = a short noise transient (the contact) exciting a few decaying
+   resonant modes (the housing / plate / case ringing). */
 (function (root) {
   'use strict';
-  let ctx = null, master = null, noise = null;
+  let ctx = null, out = null, noise = null;
 
   function audio() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
-      master = ctx.createGain();
-      master.gain.value = 4;
-      // A limiter after the gain, so louder never means distorted.
-      const lim = ctx.createDynamicsCompressor();
-      lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12;
-      lim.attack.value = 0.001; lim.release.value = 0.05;
-      master.connect(lim); lim.connect(ctx.destination);
-      noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+      out = ctx.createGain();
+      out.gain.value = 2.7;
+      const tone = ctx.createBiquadFilter();       // take the fizz off the top, like a real desk would
+      tone.type = 'lowpass'; tone.frequency.value = 9000; tone.Q.value = 0.5;
+      const lim = ctx.createDynamicsCompressor();  // louder never means distorted
+      lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.001; lim.release.value = 0.05;
+      out.connect(tone); tone.connect(lim); lim.connect(ctx.destination);
+      noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.05), ctx.sampleRate);
       const d = noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -24,48 +25,85 @@
     return ctx;
   }
 
-  const jitter = (v, amt = 0.06) => v * (1 + (Math.random() * 2 - 1) * amt);
+  const vary = (v, amt) => v * (1 + (Math.random() * 2 - 1) * amt);
 
-  // A short band-passed noise burst: the "click" / plastic contact part.
-  function burst(t, freq, q, gain, dur, type = 'bandpass') {
-    const src = ctx.createBufferSource(); src.buffer = noise;
-    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = jitter(freq); f.Q.value = q;
+  // The contact transient: a very short filtered noise tick.
+  function tick(t, { type = 'bandpass', f = 2000, q = 0.8, amp = 0.3, dur = 0.005 }) {
+    const s = ctx.createBufferSource(); s.buffer = noise;
+    const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.value = vary(f, 0.08); flt.Q.value = q;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(jitter(gain, 0.12), t + 0.0015);
+    g.gain.setValueAtTime(vary(amp, 0.15), t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(master);
-    src.start(t); src.stop(t + dur + 0.02);
+    s.connect(flt); flt.connect(g); g.connect(out);
+    s.start(t, Math.random() * 0.03); s.stop(t + dur + 0.01);
   }
-  // A falling sine: the body / bottom-out "thock".
-  function thump(t, f0, f1, gain, dur) {
-    const o = ctx.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(jitter(f0), t);
-    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(jitter(gain, 0.12), t + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master);
-    o.start(t); o.stop(t + dur + 0.02);
+  // Ringing modes: decaying sines. modes = [[freq, decaySeconds, amp], ...]
+  function ring(t, modes, detune = 0.03) {
+    for (const [f, tau, amp] of modes) {
+      const o = ctx.createOscillator(); o.type = 'sine';
+      const f0 = vary(f, detune);
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f0 * 0.97, t + tau * 3);   // a hint of pitch drop, as the energy leaves
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vary(amp, 0.12), t + 0.0008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + tau * 4);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + tau * 4 + 0.02);
+    }
   }
+
+  // The switch "travel" offsets vary a little per press, like a real finger.
+  const later = (t, ms) => t + vary(ms, 0.25) / 1000;
 
   const PROFILES = {
-    blue: {
-      press(t) { burst(t, 4800, 2.2, 0.85, 0.013); burst(t + 0.016, 2900, 1.4, 0.45, 0.018); thump(t + 0.016, 190, 90, 0.28, 0.04); },
-      release(t) { burst(t, 4100, 2, 0.4, 0.01); burst(t + 0.008, 2500, 1.2, 0.12, 0.012); },
+    blue: {            // click jacket snaps at actuation, then the stem bottoms out; clicks again on the way up
+      press(t) {
+        tick(t, { type: 'highpass', f: 3000, q: 0.7, amp: 0.55, dur: 0.004 });
+        ring(t, [[3400, 0.0035, 0.32], [5200, 0.0025, 0.2], [2300, 0.004, 0.14]]);
+        const b = later(t, 22);
+        tick(b, { f: 1700, q: 0.9, amp: 0.3, dur: 0.006 });
+        ring(b, [[1250, 0.007, 0.22], [2500, 0.005, 0.12], [320, 0.012, 0.3]]);
+      },
+      release(t) {
+        tick(t, { type: 'highpass', f: 3200, q: 0.7, amp: 0.38, dur: 0.0035 });
+        ring(t, [[3600, 0.003, 0.22], [5400, 0.002, 0.12]]);
+        const u = later(t, 14);
+        ring(u, [[1500, 0.005, 0.12], [360, 0.008, 0.12]]);
+      },
     },
-    brown: {
-      press(t) { burst(t, 2300, 1.1, 0.3, 0.02); thump(t + 0.006, 150, 80, 0.34, 0.05); },
-      release(t) { burst(t, 1900, 1, 0.11, 0.015); },
+    brown: {           // a soft tactile bump, then a muted bottom-out
+      press(t) {
+        tick(t, { type: 'lowpass', f: 1400, q: 0.7, amp: 0.07, dur: 0.006 });
+        const b = later(t, 26);
+        tick(b, { f: 1500, q: 0.8, amp: 0.26, dur: 0.007 });
+        ring(b, [[1100, 0.008, 0.24], [2150, 0.005, 0.11], [260, 0.016, 0.38]]);
+      },
+      release(t) {
+        tick(t, { f: 2100, q: 0.9, amp: 0.12, dur: 0.004 });
+        ring(t, [[1450, 0.005, 0.13], [2900, 0.003, 0.06], [310, 0.009, 0.12]]);
+      },
     },
-    red: {
-      press(t) { burst(t, 1500, 0.8, 0.38, 0.024); thump(t, 125, 70, 0.48, 0.055); },
-      release(t) { burst(t, 1250, 0.8, 0.12, 0.014); },
+    red: {             // linear: just the bottom-out, and a slightly brighter top-out on release
+      press(t) {
+        const b = later(t, 18);
+        tick(b, { f: 1300, q: 0.8, amp: 0.24, dur: 0.008 });
+        ring(b, [[980, 0.009, 0.26], [1950, 0.006, 0.12], [240, 0.018, 0.42]]);
+      },
+      release(t) {
+        tick(t, { f: 2300, q: 0.9, amp: 0.18, dur: 0.004 });
+        ring(t, [[1650, 0.005, 0.17], [3200, 0.003, 0.08], [340, 0.008, 0.1]]);
+      },
     },
-    topre: {
-      press(t) { thump(t, 115, 58, 0.5, 0.075); burst(t, 950, 0.7, 0.3, 0.035, 'lowpass'); },
-      release(t) { thump(t, 170, 105, 0.14, 0.03); burst(t, 700, 0.7, 0.08, 0.02, 'lowpass'); },
+    topre: {           // rubber dome over a spring: a deep, damped thock, then a soft pop
+      press(t) {
+        tick(t, { type: 'lowpass', f: 700, q: 0.6, amp: 0.3, dur: 0.012 });
+        ring(t, [[185, 0.022, 0.55], [410, 0.013, 0.3], [820, 0.006, 0.1]], 0.02);
+      },
+      release(t) {
+        tick(t, { type: 'lowpass', f: 1100, q: 0.6, amp: 0.1, dur: 0.008 });
+        ring(t, [[620, 0.006, 0.18], [290, 0.011, 0.14]], 0.02);
+      },
     },
   };
 
@@ -74,8 +112,8 @@
     names: { off: 'Off', blue: 'Cherry MX Blue (clicky)', brown: 'Cherry MX Brown (tactile)', red: 'Cherry MX Red (linear)', topre: 'Topre' },
     profile: 'off',
     unlock() { if (this.profile !== 'off') audio(); },
-    press() { const p = PROFILES[this.profile]; if (p && audio()) p.press(ctx.currentTime + 0.001); },
-    release() { const p = PROFILES[this.profile]; if (p && audio()) p.release(ctx.currentTime + 0.001); },
+    press() { const p = PROFILES[this.profile]; if (p && audio()) p.press(ctx.currentTime + 0.002); },
+    release() { const p = PROFILES[this.profile]; if (p && audio()) p.release(ctx.currentTime + 0.002); },
   };
   root.KeySounds = KeySounds;
 })(typeof window !== 'undefined' ? window : globalThis);

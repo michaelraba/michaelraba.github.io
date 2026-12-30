@@ -556,6 +556,42 @@
   const soundUp = () => { if (soundKey && KS) KS.release(); soundKey = null; };
   padEl.addEventListener('pointerup', soundUp, true);
   padEl.addEventListener('pointercancel', () => { soundKey = null; }, true);
+
+  // ---------- backlight: the pressed key glows, then fades ----------
+  // Keys are re-rendered after each press, so remember which one is lit and re-apply.
+  let lit = null, litTimer = null;   // { box: 'keypad'|'kbd', i }
+  const applyLit = () => {
+    padEl.querySelectorAll('.lit').forEach((b) => b.classList.remove('lit'));
+    if (!lit) return;
+    const b = (lit.box === 'kbd' ? kbdEl : keypadEl).querySelector(`[data-i="${lit.i}"]`);
+    if (b) b.classList.add('lit');
+  };
+  new MutationObserver(() => { if (lit) applyLit(); }).observe(padEl, { childList: true, subtree: true });
+  function lightUp(b, hold) {
+    if (!b || b.dataset.i == null) return;
+    clearTimeout(litTimer);
+    lit = { box: kbdEl.contains(b) ? 'kbd' : 'keypad', i: b.dataset.i };
+    applyLit();
+    if (!hold) litTimer = setTimeout(() => { lit = null; applyLit(); }, 140);
+  }
+  padEl.addEventListener('pointerdown', (ev) => lightUp(ev.target.closest('button'), true), true);
+  const unlight = () => { clearTimeout(litTimer); litTimer = setTimeout(() => { lit = null; applyLit(); }, 120); };
+  padEl.addEventListener('pointerup', unlight, true);
+  padEl.addEventListener('pointercancel', unlight, true);
+  // Hardware keys light the matching on-screen key, when there is one.
+  const HW_LABEL = { '*': '×', '/': '÷', '-': '−', Enter: kbdOn ? 'RET' : 'ENTER', Backspace: '⌫' };
+  window.addEventListener('keydown', (ev) => {
+    if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const box = kbdOn ? kbdEl : keypadEl;
+    const want = ev.key === 'Enter' ? (kbdOn ? 'RET' : 'ENTER') : (HW_LABEL[ev.key] || ev.key);
+    const alts = [want, ev.key];
+    const b = [...box.querySelectorAll('button[data-i]')].find((x) => {
+      const t = (x.querySelector('.kl') || x).textContent.trim();
+      return alts.includes(t) || (ev.key.length === 1 && t.toLowerCase() === ev.key.toLowerCase() && x.querySelector('.kl'));
+    });
+    if (b) lightUp(b, true);
+  }, true);
+  window.addEventListener('keyup', () => { if (lit) unlight(); }, true);
   // Your real keyboard too: down on keydown, up on keyup; no machine-gun on auto-repeat.
   const soundDown = new Set();
   window.addEventListener('keydown', (ev) => {
