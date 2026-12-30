@@ -1,5 +1,5 @@
 /* sw.js — offline cache. Bump VERSION whenever you deploy changes so phones pick them up. */
-const VERSION = 'calc-v23';
+const VERSION = 'calc-v24';
 const FILES = [
   './', 'index.html', 'style.css', 'engine.js', 'units.js', 'algebra.js', 'probability.js', 'commands.js', 'keyboard.js', 'plot.js', 'sounds.js', 'app.js', 'manifest.json',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
