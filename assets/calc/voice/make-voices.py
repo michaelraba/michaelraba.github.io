@@ -27,7 +27,7 @@ VOICES = {
     'xiaoyi-heart': 0.6 * k.get_voice_style('zf_xiaoyi') + 0.4 * k.get_voice_style('af_heart'),
 }
 # spoken text only: pronunciation help
-FIX = {'Jan Łukasiewicz': 'Yahn Wookah-shevich', 'R P N': 'R. P. N.'}
+FIX = {'RPN': 'R. P. N.', 'd-one': 'dee one', 'Black-Scholes': 'Black Scholes'}
 
 lines = [l.strip() for l in open(os.path.join(here, 'lines.txt'), encoding='utf-8') if l.strip()]
 for name, v in VOICES.items():

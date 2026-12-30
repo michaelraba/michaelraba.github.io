@@ -1,13 +1,13 @@
-This is the delta of a call option, from Black Scholes. On an algebraic calculator, that is ten parentheses, all typed blind. In R P N, we never type a single one. We work from the inside out, and the stack holds every intermediate result.
-Spot over strike. One oh five, enter, one hundred, divide.
-Take the natural log, and simply leave it on the stack. It will wait for us.
-Now volatility squared. Point two, enter, two, power.
-Halve it.
-Add the five percent risk free rate.
-Times half a year.
-Plus. The log we parked earlier was right underneath, so the numerator is done.
-The denominator. The square root of time.
-Times volatility.
-Divide. d one is zero point five nine two five.
-For the delta, slide a mean of zero and a standard deviation of one underneath, with two swaps. Then the normal distribution. Delta is zero point seven two three: the shares you hold to hedge each call.
-Thirty one keystrokes for d one, no parentheses, and every intermediate result was on screen the whole time. That is postfix notation: the reverse of the Polish notation of Jan Łukasiewicz.
+Here's the delta of a call option, straight out of Black-Scholes. On a regular calculator, you'd be juggling ten parentheses. With RPN, you don't type a single one. You just work from the inside out, and the stack keeps track of everything.
+First, spot over strike. One-oh-five, enter, one hundred, divide.
+Take the natural log. Then just leave it there. We'll come back for it.
+Next, volatility squared. Point two, enter, two, power.
+Cut it in half.
+Add the risk-free rate, five percent.
+Multiply by the time, half a year.
+Now hit plus. That log we parked is right underneath, so that's the top of the fraction.
+Now the bottom. The square root of time.
+Times the volatility.
+Divide. That's d-one, about point five nine.
+For the delta, slide a zero and a one underneath with two swaps. That's the mean and the standard deviation. Then run the normal distribution. Point seven two. That's how many shares you'd hold to hedge one call.
+Thirty-one keystrokes, zero parentheses, and you saw every step along the way. That's the beauty of RPN.
