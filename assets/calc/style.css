@@ -548,3 +548,53 @@ html.skeuo .key.special:active, html.skeuo .kb.special:active, html.skeuo .key.s
 }
 html.skeuo[data-palette="true-winter"] .key:active, html.skeuo[data-palette="true-winter"] .key.lit,
 html.skeuo[data-palette="true-winter"] .kb:active, html.skeuo[data-palette="true-winter"] .kb.lit { color: var(--acc-lo); }
+
+/* ---------- pressed: only the legend lights up (overrides the backlit face above) ---------- */
+html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .kb.lit {
+  transform: translateY(1px);
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,.025) 1px 2px),
+    radial-gradient(120% 90% at 50% 40%, #eceef0, #dcdfe2 70%, #d3d6da);
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,.16),
+    inset -1px -1px 0 rgba(255,255,255,.5),
+    0 0 1px rgba(0,0,0,.2);
+  color: var(--acc);
+  text-shadow:
+    0 0 2px color-mix(in srgb, var(--acc-hi) 95%, transparent),
+    0 0 7px color-mix(in srgb, var(--acc-hi) 85%, transparent),
+    0 0 14px color-mix(in srgb, var(--acc-hi) 55%, transparent);
+}
+html.skeuo .key.op:active, html.skeuo .key.fn:active, html.skeuo .key.danger:active, html.skeuo .kb.mod:active,
+html.skeuo .key.op.lit, html.skeuo .key.fn.lit, html.skeuo .key.danger.lit, html.skeuo .kb.mod.lit {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.03) 1px 2px),
+    radial-gradient(120% 90% at 50% 40%, #e1e3e6, #cdd0d4 70%, #c4c7cb);
+}
+html.skeuo .kb:active .kc, html.skeuo .kb.lit .kc { color: var(--acc); text-shadow: 0 0 6px color-mix(in srgb, var(--acc-hi) 60%, transparent); }
+/* ENTER keeps its colour; its legend brightens to a white glow */
+html.skeuo .key.enter:active, html.skeuo .kb.ret:active, html.skeuo .key.enter.lit, html.skeuo .kb.ret.lit {
+  color: #fff;
+  background: linear-gradient(var(--acc-hi), var(--acc) 52%, var(--acc-lo));
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.3);
+  text-shadow: 0 0 4px rgba(255,255,255,.9), 0 0 12px color-mix(in srgb, var(--acc-hi) 90%, #fff);
+}
+/* the spun-metal key: a louder glow on its glyph, and a faint halo in the metal */
+html.skeuo .key.special:active, html.skeuo .kb.special:active, html.skeuo .key.special.lit, html.skeuo .kb.special.lit {
+  transform: scale(.96);
+  color: var(--acc);
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px var(--acc-hi),
+    0 0 14px var(--acc-hi),
+    0 0 26px color-mix(in srgb, var(--acc) 85%, transparent);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--acc-hi) 38%, transparent) 0 30%, transparent 72%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(0,0,0,.028) 0 1px, rgba(255,255,255,.03) 1px 2px),
+    conic-gradient(from 20deg, #d3d6da, #fbfbfc 8%, #cfd2d6 22%, #f4f5f6 37%, #c9ccd0 50%, #fafafb 62%, #d0d3d7 76%, #f2f3f4 90%, #d3d6da);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.2), 0 0 0 3px rgba(0,0,0,.04);
+}
+html.skeuo[data-palette="true-winter"] .key:active, html.skeuo[data-palette="true-winter"] .key.lit,
+html.skeuo[data-palette="true-winter"] .kb:active, html.skeuo[data-palette="true-winter"] .kb.lit { color: var(--acc); }
+html.skeuo[data-palette="true-winter"] .key.enter:active, html.skeuo[data-palette="true-winter"] .key.enter.lit,
+html.skeuo[data-palette="true-winter"] .kb.ret:active, html.skeuo[data-palette="true-winter"] .kb.ret.lit { color: #fff; }
