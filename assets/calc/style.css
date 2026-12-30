@@ -461,7 +461,8 @@ html.skeuo .key.special:active, html.skeuo .kb.special:active {
   box-shadow: inset 0 1px 3px rgba(0,0,0,.25), 0 0 0 3px rgba(0,0,0,.04);
 }
 html.skeuo .kb.special .kc { display: none; }
-html.skeuo .kb.special { width: 94%; height: auto; }   /* narrow cell: size by width */
+/* size by the cell's width, but never taller than a row of keys (wide screens made it huge) */
+html.skeuo .kb.special { width: min(94%, calc(var(--kb-row-h, 999px) * 1.04)); height: auto; max-width: none; }
 
 /* Emacs keyboard captions */
 html.skeuo .kb .kc { color: color-mix(in srgb, var(--pre) 80%, #888); text-shadow: none; }

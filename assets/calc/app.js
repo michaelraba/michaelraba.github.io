@@ -246,6 +246,13 @@
   });
 
   // ---------- full keyboard ----------
+  // The round ⌨ key is sized by its cell's width; tell CSS how tall a row of keys is so it can't outgrow it.
+  const rowHeight = () => requestAnimationFrame(() => {
+    const k = kbdEl.querySelector('.kb:not(.special)');
+    if (k && k.offsetHeight) kbdEl.style.setProperty('--kb-row-h', k.offsetHeight + 'px');
+  });
+  try { new ResizeObserver(rowHeight).observe(padEl); } catch (_) { /* old browsers: the CSS default applies */ }
+  new MutationObserver(rowHeight).observe(kbdEl, { childList: true });
   const keyboard = new window.CalcKeyboard(kbdEl, {
     onKey: (key) => disp.feed(key),
     caption: (key) => disp.lookup(key),
