@@ -92,8 +92,7 @@ the decks open in a new tab and use the arrow keys to move between slides.
   <div>
     <h2>Margin Reader</h2>
     <p class="proj-meta">Personal project, December 2026. Built with Claude.</p>
-    <p>I wanted to keep up with two books a friend was reading: <em>C++ Concurrency in Action</em> and Philip Kiely&rsquo;s <em>Inference Engineering</em>. This is a book reader, a web app
-       installed as a desktop app on my Mac, that explains each page beside the original text, so it helps you read the book rather than replacing it.</p>
+    <p>I started <em>C++ Concurrency in Action</em> for my own growth, and around then a friend mentioned he had just got a hard copy of Philip Kiely&rsquo;s <em>Inference Engineering</em>. In dense books like these it&rsquo;s easy to let a term slip through the cracks and lose the thread a few pages later, and with a little thought, catching it costs very little. So I designed a book reader for both: a web app, installed as a desktop app on my Mac, that explains each page beside the original text, so it helps you read the book rather than replacing it.</p>
     <ul>
       <li>Opens PDF, EPUB and DjVu files. Each page gets a short summary, an outline and plain-language explanations of its hard terms.</li>
       <li>Answers questions about a page, a chapter or the whole book, and explains an equation or figure you draw a box around.</li>
