@@ -598,3 +598,47 @@ html.skeuo[data-palette="true-winter"] .key:active, html.skeuo[data-palette="tru
 html.skeuo[data-palette="true-winter"] .kb:active, html.skeuo[data-palette="true-winter"] .kb.lit { color: var(--acc); }
 html.skeuo[data-palette="true-winter"] .key.enter:active, html.skeuo[data-palette="true-winter"] .key.enter.lit,
 html.skeuo[data-palette="true-winter"] .kb.ret:active, html.skeuo[data-palette="true-winter"] .kb.ret.lit { color: #fff; }
+
+/* ---------- pressed: an LED legend ----------
+   The character itself lights, bright and crisp, with only a hairline of bloom.
+   The face dims a little as the key sinks, so the lit legend reads as light. */
+html.skeuo .key:active, html.skeuo .kb:active, html.skeuo .key.lit, html.skeuo .kb.lit {
+  transform: translateY(1px);
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,.03) 1px 2px),
+    radial-gradient(120% 90% at 50% 40%, #dcdfe2, #cdd0d4 70%, #c5c8cc);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.2), inset -1px -1px 0 rgba(255,255,255,.4), 0 0 1px rgba(0,0,0,.2);
+  color: var(--led);
+  text-shadow: 0 0 1px var(--led), 0 0 2px color-mix(in srgb, var(--led) 45%, transparent);
+}
+html.skeuo .key.op:active, html.skeuo .key.fn:active, html.skeuo .key.danger:active, html.skeuo .kb.mod:active,
+html.skeuo .key.op.lit, html.skeuo .key.fn.lit, html.skeuo .key.danger.lit, html.skeuo .kb.mod.lit {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,.035) 1px 2px),
+    radial-gradient(120% 90% at 50% 40%, #d2d5d9, #c3c6ca 70%, #babdc2);
+}
+html.skeuo .kb:active .kc, html.skeuo .kb.lit .kc { color: var(--led); text-shadow: 0 0 1px var(--led); }
+html.skeuo .key.enter:active, html.skeuo .kb.ret:active, html.skeuo .key.enter.lit, html.skeuo .kb.ret.lit {
+  color: #fff;
+  background: linear-gradient(var(--acc), var(--acc-lo));
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.3);
+  text-shadow: 0 0 1px #fff, 0 0 2px rgba(255,255,255,.6);
+}
+html.skeuo .key.special:active, html.skeuo .kb.special:active, html.skeuo .key.special.lit, html.skeuo .kb.special.lit {
+  transform: scale(.96);
+  color: var(--led);
+  text-shadow: 0 0 1px var(--led), 0 0 3px color-mix(in srgb, var(--led) 55%, transparent);
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(0,0,0,.03) 0 1px, rgba(255,255,255,.02) 1px 2px),
+    conic-gradient(from 20deg, #c6c9cd, #eceef0 8%, #c2c5c9 22%, #e6e8ea 37%, #bdc0c4 50%, #ededee 62%, #c3c6ca 76%, #e4e6e8 90%, #c6c9cd);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.25);
+}
+/* the LED colour per palette: a saturated, bright version of the accent */
+html.skeuo { --led: #2f7df0; }
+html.skeuo[data-palette="true-summer"] { --led: #2f78d8; }
+html.skeuo[data-palette="light-summer"] { --led: #3c8ee8; }
+html.skeuo[data-palette="true-winter"] { --led: #1652ff; }
+html.skeuo[data-palette] .key:active, html.skeuo[data-palette] .key.lit,
+html.skeuo[data-palette] .kb:active, html.skeuo[data-palette] .kb.lit { color: var(--led); }
+html.skeuo[data-palette] .key.enter:active, html.skeuo[data-palette] .key.enter.lit,
+html.skeuo[data-palette] .kb.ret:active, html.skeuo[data-palette] .kb.ret.lit { color: #fff; }
