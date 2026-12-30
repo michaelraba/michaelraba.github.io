@@ -113,6 +113,18 @@ a.proj-card:hover {
   height: 300px;
 }
 
+.proj-detail .proj-wide {
+  grid-column: 1 / -1;
+}
+
+.proj-detail video {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--pc-border);
+  background: #0f1115;
+}
+
 .proj-detail .media-note {
   font-size: 0.72em;
   color: var(--pc-muted);

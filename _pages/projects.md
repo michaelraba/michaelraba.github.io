@@ -49,6 +49,15 @@ the decks open in a new tab and use the arrow keys to move between slides.
       <a class="btn-link" href="{{ site.baseurl }}/assets/mikePres/qme.html" target="_blank" rel="noopener">How the MATLAB code is organized</a>
     </div>
   </div>
+  <div class="proj-wide">
+    <video src="{{ site.baseurl }}/images/projects/pod-anim.mp4" poster="{{ site.baseurl }}/images/projects/pod-anim-poster.jpg"
+           autoplay muted loop playsinline preload="metadata"
+           aria-label="Animated 3D turbulent pipe flow without and with rotation, next to POD reconstructions of the inlet cross-section"></video>
+    <div class="media-note">Re = 5,300, 60 consecutive DNS time steps. Left: slow (blue) and fast (orange) streaks,
+      isosurfaces of the axial velocity fluctuation u&prime;<sub>z</sub> = &plusmn;0.18 U<sub>b</sub>, in a non-rotating pipe (S = 0) and a rotating one (S = 2);
+      surfaces lightly smoothed for display. Right: the inlet cross-section at the same instant, the true field next to its reconstruction
+      from the 10 most energetic POD modes (36% of the fluctuation energy at S = 0, 58% at S = 2), with the leading mode&rsquo;s coefficient over time.</div>
+  </div>
 </div>
 
 <div class="proj-detail" id="anand">
