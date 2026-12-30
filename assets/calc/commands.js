@@ -49,6 +49,11 @@
   prefix('c', 'convert');
   prefix('t', 'trail');
   prefix('g', 'graph');
+  prefix('v', 'vector');
+  KEYMAP.V = KEYMAP.v;          // Calc: v and V are the same prefix
+  prefix('u', 'units/stats');
+  prefix('b', 'bits');
+  prefix('C-x', 'macro');
 
   // --- arithmetic ---
   bind('+', 'calc-plus', '+', op('add'));
@@ -152,6 +157,15 @@
   bind('a S', 'calc-solve-for', 'solve', (d) => {
     const all = d.calc.flags.H;
     d.calc.flags = { I: false, H: false };
+    const t = d.calc.top();
+    if (E.isFormula(t) && t.k === 'vec') {   // a system: solve for all its variables at once
+      const vars = d.calc.formulaVars();
+      d.ask('Solve for variables: ', (vs) => {
+        const n = d.calc.solveTop(vs, all);
+        if (n > 1) say(d, `${n} solution sets`);
+      }, { initial: vars.slice(0, t.items.length).join(', ') });
+      return;
+    }
     withVar(d, 'Variable to solve for', (v) => {
       const n = d.calc.solveTop(v, all);
       if (n > 1 && !all) say(d, `${n} solutions — use H a S to get all of them`);
@@ -234,6 +248,9 @@
   bind('f g', 'calc-gamma', 'Γ', op('gamma'));
   bind('f T', 'calc-arctan2', 'atan2', op('atan2'));
   bind('f e', 'calc-erf', 'erf', op('erf'));
+  bind('f b', 'calc-beta', 'B(a,b)', op('beta'));
+  bind('f B', 'calc-inc-beta', 'I_x(a,b)', op('betaI'));
+  bind('f G', 'calc-inc-gamma', 'P(a,x)', op('gammaP'));
   bind('f c', 'calc-ceiling', 'ceil', op('ceil'));
   bind('f t', 'calc-trunc', 'trunc', op('trunc'));
 
@@ -258,13 +275,120 @@
     });
   });
 
+  // --- k: probability distributions (stack: parameters, then the random variable; I = lower tail, H = inverse) ---
+  const dist = (L) => (d) => { if (!E.Probability) throw new CalcError('Probability module not loaded'); d.calc.applyDist(L); };
+  bind('k N', 'calc-utpn', 'normal', dist('n'));
+  bind('k T', 'calc-utpt', 'Student t', dist('t'));
+  bind('k C', 'calc-utpc', 'chi²', dist('c'));
+  bind('k F', 'calc-utpf', 'F dist', dist('f'));
+  bind('k B', 'calc-utpb', 'binomial', dist('b'));
+  bind('k P', 'calc-utpp', 'Poisson', dist('p'));
+  // --- k: more number theory ---
+  bind('k n', 'calc-next-prime', 'next prime', op('nextprime'));
+  bind('k t', 'calc-totient', 'totient', op('totient'));
+  bind('k m', 'calc-moebius', 'Möbius', op('moebius'));
+  bind('k d', 'calc-double-factorial', 'n!!', op('dfact'));
+  bind('k s', 'calc-stirling-number', 'Stirling', op('stir1'));
+  bind('k b', 'calc-bernoulli-number', 'Bernoulli', (d) => d.calc.bernoulliTop());
+  bind('k e', 'calc-euler-number', 'Euler', op('euler'));
+
   // --- c: convert ---
   bind('c d', 'calc-to-degrees', 'r→deg', op('deg'));
   bind('c r', 'calc-to-radians', 'd→rad', op('rad'));
-  bind('c f', 'calc-float', 'float', (d) => d.calc.evalNumeric());
+  bind('c f', 'calc-float', 'float', (d) => d.calc.floatTop());
+  bind('c F', 'calc-fraction', '→ frac', (d) => d.calc.fractionTop());
+  bind('c c', 'calc-clean', 'clean', (d) => d.calc.cleanTop());
+  bind('c p', 'calc-polar', 'polar', (d) => { d.calc.mode.polar = !d.calc.mode.polar; });
 
   // --- t: trail ---
   bind('t d', 'calc-trail-display', 'show trail', (d) => d.ui.toggleTrail(), { noTrail: true });
+
+  // --- percentages ---
+  bind('M-%', 'calc-percent', '%', (d) => d.calc.percentTop());
+  bind('c %', 'calc-convert-percent', '→ %', (d) => d.calc.toPercentTop());
+  bind('b %', 'calc-percent-change', '% change', (d) => d.calc.percentChange());
+  bind('m a', 'calc-algebraic-mode', 'alg mode', (d) => {
+    d.calc.mode.algebraic = !d.calc.mode.algebraic;
+    say(d, d.calc.mode.algebraic ? 'Algebraic mode: digits, ( and [ start a formula — type 2+3*4 RET' : 'Algebraic mode off (RPN)');
+  });
+
+  // --- fractions, complex numbers ---
+  bind(':', 'calc-fdiv', 'a:b', op('fdiv'));
+  bind('J', 'calc-conj', 'conj', op('conj'));
+  bind('G', 'calc-argument', 'arg', op('arg'));
+  bind('f r', 'calc-re', 're', op('re'));
+  bind('f i', 'calc-im', 'im', op('im'));
+  bind('m f', 'calc-frac-mode', 'frac mode', (d) => {
+    d.calc.mode.frac = !d.calc.mode.frac;
+    say(d, d.calc.mode.frac ? 'Fraction mode: 1/3 gives 1:3' : 'Fraction mode off: 1/3 gives 0.333…');
+  });
+  bind('m p', 'calc-polar-mode', 'polar', (d) => { d.calc.mode.polar = !d.calc.mode.polar; });
+  // ( and [ start a complex number or vector, typed in the minibuffer
+  bind('(', 'calc-begin-complex', '( , )', (d) => d.ask('Algebraic: ', (s) => d.calc.algebraic(s), { initial: '(' }));
+  bind('[', 'calc-begin-vector', '[ ]', (d) => d.ask('Algebraic: ', (s) => d.calc.algebraic(s), { initial: '[' }));
+
+  // --- v / V: vectors and matrices ---
+  // Commands that need a count use the prefix argument (C-u 3 v p) or ask for it.
+  function count(d, n, label, fn) {
+    if (n != null) return fn(n);
+    d.ask(`${label}: `, (t) => {
+      const k = parseInt(t, 10);
+      if (!(k >= 0)) throw new CalcError(`${label}: type a whole number`);
+      fn(k);
+    });
+  }
+  bind('|', 'calc-concat', 'concat', op('vconcat'));
+  bind('v p', 'calc-pack', 'pack', (d, n) => count(d, n, 'Pack how many', (k) => d.calc.pack(k)));
+  bind('v u', 'calc-unpack', 'unpack', (d) => d.calc.unpack());
+  bind('v x', 'calc-index', 'index', (d, n) => count(d, n, 'Size of vector', (k) => d.calc.pushVFunc('index', k)));
+  bind('v i', 'calc-ident', 'identity', (d, n) => count(d, n, 'Size of matrix', (k) => d.calc.pushVFunc('idn', k)));
+  bind('v b', 'calc-build-vector', 'build', (d, n) => count(d, n, 'Number of copies', (k) => d.calc.buildVector(k)));
+  bind('v r', 'calc-mrow', 'row', (d, n) => count(d, n, 'Row number', (k) => d.calc.part('row', k)));
+  bind('v c', 'calc-mcol', 'column', (d, n) => count(d, n, 'Column number', (k) => d.calc.part('col', k)));
+  bind('v d', 'calc-diag', 'diag', op('diag'));
+  bind('v t', 'calc-transpose', 'transpose', op('trn'));
+  bind('v l', 'calc-vlength', 'length', op('vlen'));
+  bind('v D', 'calc-mdet', 'det', op('det'));
+  bind('v T', 'calc-mtrace', 'trace', op('tr'));
+  bind('v C', 'calc-cross', 'cross', op('cross'));
+  // V R / V M: Calc asks for an operator key; type a key (+ * Q S …) or a function name.
+  const KEYFN = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '^': 'pow', '%': 'mod', ':': 'fdiv',
+    Q: 'sqrt', S: 'sin', C: 'cos', T: 'tan', L: 'ln', E: 'exp', A: 'abs', '&': 'inv', n: 'neg', '!': 'fact',
+    F: 'floor', R: 'round', J: 'conj', G: 'arg' };
+  const fnFrom = (t) => KEYFN[t.trim()] || t.trim();
+  bind('v R', 'calc-reduce', 'reduce', (d) => d.ask('Reduce with (+ * max …): ', (t) => d.calc.reduceTop(fnFrom(t)), { initial: '+' }));
+  bind('v M', 'calc-map', 'map', (d) => d.ask('Map (Q S L … or a name): ', (t) => d.calc.mapVector(fnFrom(t))));
+
+  // --- u: statistics on a vector (Calc's u M, u S …) ---
+  const statsCmd = (base, variants = {}) => (d) => {
+    const { I, H } = d.calc.flags;
+    d.calc.flags = { I: false, H: false };
+    const name = (I && H && variants.IH) || (I && !H && variants.I) || (H && !I && variants.H) || base;
+    d.calc.apply(name, d.takeKeep());
+  };
+  bind('u M', 'calc-vector-mean', 'mean', statsCmd('vmean', { H: 'vmedian' }));
+  bind('u S', 'calc-vector-sdev', 'std dev', statsCmd('vsdev', { I: 'vpsdev', H: 'vvar', IH: 'vpvar' }));
+  // --- u: units (lower-case keys; the upper-case ones above are statistics, as in Calc) ---
+  const unitNames = (d) => [...Object.keys(E.Units ? E.Units.UNITS : {}), ...Object.keys(d.calc.userUnits || {})];
+  bind('u c', 'calc-convert-units', 'convert', (d) => d.ask('New units: ', (t) => d.calc.convertUnits(t), { complete: unitNames(d) }));
+  bind('u s', 'calc-simplify-units', 'simplify', (d) => d.calc.simplifyUnits());
+  bind('u b', 'calc-base-units', '→ SI base', (d) => d.calc.baseUnits());
+  bind('u t', 'calc-convert-temperature', 'temperature', (d) =>
+    d.ask('New temperature units (K degC degF degR): ', (t) => d.calc.convertTemp(t), { complete: ['K', 'degC', 'degF', 'degR'] }));
+  bind('u r', 'calc-remove-units', 'strip units', (d) => d.calc.removeUnits());
+  bind('u x', 'calc-extract-units', 'units only', (d) => d.calc.extractUnits());
+  bind('u v', 'calc-view-units-table', 'table', (d) => d.ui.showPanel('Units', E.Units.tableRows(d.calc)), { noTrail: true });
+  bind('u d', 'calc-define-unit', 'define', (d) =>
+    d.ask('Define unit name (value = top of stack): ', (n) => { d.calc.defineUnit(n.trim()); say(d, `Defined unit ${n.trim()}`); }), { noTrail: true });
+  bind('u u', 'calc-undefine-unit', 'undefine', (d) =>
+    d.ask('Undefine unit: ', (n) => { d.calc.undefineUnit(n.trim()); say(d, `Removed unit ${n.trim()}`); }, { complete: Object.keys(d.calc.userUnits || {}) }), { noTrail: true });
+
+  bind('u G', 'calc-vector-geometric-mean', 'geo mean', statsCmd('vgmean'));
+  bind('u #', 'calc-vector-count', 'count', statsCmd('vcount'));
+  bind('u +', 'calc-vector-sum', 'sum', statsCmd('vsum'));
+  bind('u *', 'calc-vector-prod', 'product', statsCmd('vprod'));
+  bind('u X', 'calc-vector-max', 'max', statsCmd('vmax'));
+  bind('u N', 'calc-vector-min', 'min', statsCmd('vmin'));
 
   // --- g: graphics (Calc uses gnuplot; we draw on a canvas) ---
   const TRIG = /"f":"(sin|cos|tan|asin|acos|atan|atan2)"/;
@@ -356,6 +480,102 @@
     d.ui.sharePlot();
   }, { noTrail: true });
 
+  // --- d 2 / d 8 / d 6 / d 0 / d r: display radix ---
+  const setRadix = (r) => (d) => { d.calc.mode.radix = r; };
+  bind('d 2', 'calc-binary-radix', 'binary', setRadix(2));
+  bind('d 8', 'calc-octal-radix', 'octal', setRadix(8));
+  bind('d 6', 'calc-hex-radix', 'hex', setRadix(16));
+  bind('d 0', 'calc-decimal-radix', 'decimal', setRadix(10));
+  bind('d r', 'calc-radix', 'radix', (d, n) => {
+    const set = (v) => { const r = parseInt(v, 10); if (!(r >= 2 && r <= 36)) throw new CalcError('Radix must be 2–36'); d.calc.mode.radix = r; };
+    if (n != null) set(n); else d.ask('Display radix (2–36): ', set, { initial: String(d.calc.mode.radix || 10) });
+  });
+
+  // --- b: bitwise operations on integers in a word of b w bits ---
+  bind('b w', 'calc-word-size', 'word size', (d, n) => {
+    const set = (v) => {
+      const w = parseInt(v, 10);
+      if (!(w >= 1 && w <= 53)) throw new CalcError('Word size must be 1–53 bits here (JavaScript numbers are exact to 53 bits)');
+      d.calc.mode.word = w;
+      say(d, `Word size ${w} bits`);
+    };
+    if (n != null) set(n); else d.ask('Word size (bits): ', set, { initial: String(d.calc.mode.word || 32) });
+  });
+  bind('b a', 'calc-and', 'and', op('and'));
+  bind('b o', 'calc-or', 'or', op('or'));
+  bind('b x', 'calc-xor', 'xor', op('xor'));
+  bind('b d', 'calc-diff', 'diff', op('diff'));
+  bind('b n', 'calc-not', 'not', op('not'));
+  bind('b c', 'calc-clip', 'clip', op('clip'));
+  // shifts take the count from the prefix argument (default 1), like Calc
+  const shiftCmd = (fname) => (d, n) => d.calc.mapTop((t) => E.simplify({ k: 'call', f: fname, args: [t, { k: 'num', v: n ?? 1 }] }, d.calc.ctx));
+  bind('b l', 'calc-lshift-binary', 'shift ←', shiftCmd('lsh'));
+  bind('b r', 'calc-rshift-binary', 'shift →', shiftCmd('rsh'));
+  bind('b R', 'calc-rshift-arith', 'arith →', shiftCmd('ash'));
+  bind('b t', 'calc-rotate-binary', 'rotate', shiftCmd('rot'));
+
+  // --- more algebra: Taylor, factor, fit, sums, min/max ---
+  bind('a t', 'calc-taylor', 'Taylor', (d, n) => {
+    const v0 = d.calc.formulaVars()[0] || 'x';
+    d.ask('Taylor — variable[=point], order: ', (t) => {
+      const [lhs, ord] = t.split(',').map((x) => x.trim());
+      const [v, at] = lhs.split('=').map((x) => x.trim());
+      const order = ord ? parseInt(ord, 10) : 5;
+      const point = at ? d.calc.numberFrom(at) : 0;
+      d.calc.taylorTop(v, point, order);
+    }, { initial: `${v0}, ${n ?? 5}` });
+  });
+  bind('a f', 'calc-factor', 'factor', (d) => withVar(d, 'Factor in', (v) => d.calc.factorTop(v)));
+  bind('a F', 'calc-curve-fit', 'fit', (d) => d.ask('Fit model (a + b x, a + b x + c x^2 …, or 1–4 = polynomial degree): ', (m) => {
+    const info = d.calc.fitTop(m);
+    const ps = Object.entries(info.params).map(([k, v]) => `${k} = ${d.calc.format(v)}`).join('  ');
+    say(d, `${ps}   R² = ${info.r2.toFixed(6)}`);
+  }, { initial: '1' }));
+  const rangeCmd = (product) => (d) => {
+    const v0 = d.calc.formulaVars()[0] || 'k';
+    d.ask(`${product ? 'Product' : 'Sum'} — variable, from, to: `, (t) => {
+      const [v, a, b] = t.split(',').map((x) => x.trim());
+      if (b === undefined) throw new CalcError('Type: variable, from, to   (e.g. k, 1, 10)');
+      d.calc.sumTop(v, d.calc.numberFrom(a), d.calc.numberFrom(b), product);
+    }, { initial: `${v0}, 1, 10` });
+  };
+  bind('a +', 'calc-summation', 'Σ sum', rangeCmd(false));
+  bind('a *', 'calc-product', 'Π product', rangeCmd(true));
+  const extCmd = (max) => (d) => {
+    const v0 = d.calc.formulaVars()[0] || 'x';
+    d.ask(`${max ? 'Maximize' : 'Minimize'} — variable, guess (or low, high): `, (t) => {
+      const [v, ...rest] = t.split(',').map((x) => x.trim());
+      const nums = rest.filter(Boolean).map((x) => d.calc.numberFrom(x));
+      const r = d.calc.extremumTop(v, nums, max);
+      say(d, `${max ? 'max' : 'min'} at ${v} = ${d.calc.format(r.x)}, value ${d.calc.format(r.y)}`);
+    }, { initial: `${v0}, 0` });
+  };
+  bind('a N', 'calc-find-minimum', 'minimize', extCmd(false));
+  bind('a X', 'calc-find-maximum', 'maximize', extCmd(true));
+
+  // --- keyboard macros: C-x ( … C-x ) records, X (or C-x e) replays; C-u n X repeats n times ---
+  bind('C-x (', 'calc-start-kbd-macro', 'record', (d) => {
+    if (d.recording) throw new CalcError('Already defining a keyboard macro');
+    d.recording = []; say(d, 'Defining keyboard macro… (C-x ) to finish)');
+  }, { noTrail: true, keepFlags: true });
+  bind('C-x )', 'calc-end-kbd-macro', 'stop', (d) => {
+    if (!d.recording) throw new CalcError('Not defining a keyboard macro');
+    const keys = d.recording.slice(0, -2);   // drop the C-x ) that ended it
+    d.recording = null;
+    d.calc.macro = keys;
+    say(d, `Keyboard macro defined (${keys.length} key${keys.length === 1 ? '' : 's'}) — X runs it`);
+  }, { noTrail: true, keepFlags: true });
+  const runMacro = (d, n) => {
+    if (!d.calc.macro || !d.calc.macro.length) throw new CalcError('No keyboard macro defined — C-x ( to start one');
+    if (d.replaying) throw new CalcError('A macro can’t call itself');
+    d.replaying = true;
+    try {
+      for (let i = 0; i < (n ?? 1); i++) for (const key of d.calc.macro) d.handle(key);
+    } finally { d.replaying = false; }
+  };
+  bind('X', 'calc-call-last-kbd-macro', 'run macro', runMacro, { noTrail: true });
+  bind('C-x e', 'calc-call-last-kbd-macro', 'run macro', runMacro, { noTrail: true });
+
   // GUI-only helpers (no Calc key; reachable through M-x and the keypad)
   COMMANDS['calc-reset'] = { name: 'calc-reset', label: 'reset', noTrail: true, run: (d) =>
     d.ask('Clear stack, variables and modes? (yes or no) ', (a) => {
@@ -378,6 +598,9 @@
       this.keep = false;       // K
       this.mini = null;        // active minibuffer prompt
       this.trail = [];
+      this.history = calc.history || (calc.history = []);   // minibuffer history (M-p / M-n), saved with the state
+      this.recording = null;   // keys of a macro being defined
+      this.replaying = false;
       this.killRing = [];
       this.message = '';
       this.graph = { curves: [], v: null, xmin: null, xmax: null, ymin: null, ymax: null, grid: true, key: true };
@@ -386,6 +609,7 @@
 
     // --- public: one key press ---
     feed(key) {
+      if (this.recording && !this.replaying) this.recording.push(key);
       try {
         const r = this.handle(key);
         if (r && typeof r.then === 'function') r.then(() => this.ui.changed(), (e) => this.fail(e));
@@ -401,7 +625,12 @@
       this.ui.changed();
     }
     // Text from the keypad while a prompt is open (e.g. "sin(").
-    insertText(text) { if (this.mini) { this.mini.text += text; this.ui.changed(); } }
+    insertText(text) {
+      if (!this.mini) return;
+      if (this.recording && !this.replaying) this.recording.push(...[...text].map((ch) => (ch === ' ' ? 'SPC' : ch)));
+      this.mini.text += text;
+      this.ui.changed();
+    }
 
     // What the UI should show
     get pending() { return this.seq.length ? { keys: this.seq.join(' '), map: this.map } : null; }
@@ -413,8 +642,8 @@
     takeKeep() { const k = this.keep; this.keep = false; return k; }
 
     ask(prompt, done, opts = {}) {
-      this.mini = { prompt, text: opts.initial || '', done, complete: opts.complete || null, hint: opts.hint || '' };
-      this.ui.showKeyboard(true);
+      this.mini = { prompt, text: opts.initial || '', done, complete: opts.complete || null, hint: opts.hint || '', hpos: null };
+      if (!opts.quiet) this.ui.showKeyboard(true);
     }
     mx() {
       const names = Object.keys(COMMANDS).sort();
@@ -454,10 +683,18 @@
 
       // Number entry (only outside a prefix): digits, '.', '_' for minus, 'e' for exponent
       const c = this.calc;
+      if (!this.seq.length && c.mode.algebraic && !c.entry && (/^\d$/.test(key) || ['.', '(', '['].includes(key))) {
+        this.ask('Algebraic: ', (src) => c.algebraic(src), { initial: key, quiet: true });   // m a: formulas without '
+        return null;
+      }
       if (!this.seq.length) {
         if (/^\d$/.test(key) || key === '.') { c.typeChar(key); return null; }
         if (key === '_') { if (c.entry) c.negateEntry(); else c.entry = '-'; return null; }
         if (key === 'e') { c.typeChar('e'); return null; }
+        if (c.entry && key === ':' && /^-?\d+$/.test(c.entry)) { c.typeChar(':'); return null; }
+        if (c.entry && key === 'p' && !c.entry.includes('#')) { c.typeChar('p'); return null; }
+        if (key === '#' && /^\d+$/.test(c.entry)) { c.typeChar('#'); return null; }               // 16#
+        if (c.entry.includes('#') && /^[0-9A-Za-z.]$/.test(key)) { c.typeChar(key); return null; }  // 16#FF   // 9.81 p 0.02 → 9.81 +/- 0.02
         if (c.entry) {
           if (key === 'DEL') { c.entry = c.entry.slice(0, -1); return null; }
           if (key === 'n') { c.negateEntry(); return null; }
@@ -489,7 +726,13 @@
 
       const before = c.stack.length ? c.stack[c.stack.length - 1] : undefined;
       const lenBefore = c.stack.length;
+      const modeBefore = { ...c.mode };
       const finish = () => {
+        // A mode change (d 6, m f, …) gets its own undo step, as in Calc.
+        if (!b.noTrail && JSON.stringify(modeBefore) !== JSON.stringify(c.mode)) {
+          c.undoStack.push({ stack: c.stack.slice(), vars: { ...c.vars }, mode: modeBefore });
+          c.redoStack = [];
+        }
         if (!b.keepFlags) { c.flags = { I: false, H: false }; if (b.name !== 'calc-keep-args') this.keep = false; }
         const after = c.stack.length ? c.stack[c.stack.length - 1] : undefined;
         if (!b.noTrail && c.stack.length && (after !== before || c.stack.length !== lenBefore)) {
@@ -509,7 +752,21 @@
       if (key === 'C-g' || key === 'ESC') { this.mini = null; this.ui.say('Quit'); return null; }
       if (key === 'RET') {
         this.mini = null;
+        const t = m.text.trim();
+        if (t) {   // newest last; a reused entry moves to the end instead of repeating
+          const i = this.history.indexOf(t);
+          if (i >= 0) this.history.splice(i, 1);
+          this.history.push(t);
+          if (this.history.length > 100) this.history.shift();
+        }
         return m.done(m.text);   // done may open another prompt (a b asks twice)
+      }
+      if (key === 'M-p' || key === 'M-n') {   // previous / next history entry
+        if (!this.history.length) return null;
+        if (m.hpos === null) { m.saved = m.text; m.hpos = this.history.length; }
+        m.hpos = Math.max(0, Math.min(this.history.length, m.hpos + (key === 'M-p' ? -1 : 1)));
+        m.text = m.hpos === this.history.length ? m.saved : this.history[m.hpos];
+        return null;
       }
       if (key === 'DEL') { m.text = m.text.slice(0, -1); return null; }
       if (key === 'SPC') { m.text += ' '; return null; }
@@ -530,6 +787,27 @@
       if ([...key].length === 1) { m.text += key; return null; }
       return null;   // ignore other chords inside the prompt
     }
+  }
+
+  // Save the last keyboard macro with the rest of the state.
+  const P = E.Calc.prototype;
+  if (!P.__macroPatched) {
+    const ser = P.serialize, load = P.load;
+    P.serialize = function () {
+      const o = JSON.parse(ser.call(this));
+      if (this.macro) o.macro = this.macro;
+      if (this.history && this.history.length) o.history = this.history.slice(-100);
+      return JSON.stringify(o);
+    };
+    P.load = function (json) {
+      load.call(this, json);
+      try {
+        const d = typeof json === 'string' ? JSON.parse(json) : json;
+        if (d && Array.isArray(d.macro)) this.macro = d.macro;
+        if (d && Array.isArray(d.history)) this.history = d.history;
+      } catch (_) { /* ignore */ }
+    };
+    P.__macroPatched = true;
   }
 
   const api = { KEYMAP, COMMANDS, Dispatcher };

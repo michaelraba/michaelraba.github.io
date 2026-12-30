@@ -92,6 +92,7 @@ html, body {
 #trail[hidden] { display: none; }
 .thead { color: var(--blue); font-weight: 700; margin-bottom: 6px; }
 .thead span { color: var(--fg-dim); font-weight: 400; font-size: 12px; }
+.thead.sub { color: var(--magenta); margin: 10px 0 2px; font-size: 13px; }
 .trow { display: flex; gap: 1em; padding: 2px 0; }
 .ttag { color: var(--magenta); width: 6em; text-align: right; flex: none; }
 .tval { overflow-wrap: anywhere; }
@@ -231,3 +232,12 @@ html, body {
 .plot-btn { font: inherit; font-size: 16px; background: var(--base); color: var(--fg); border: none; border-radius: 6px;
             width: 32px; height: 26px; }
 #plot canvas { display: block; flex: 1; }
+
+/* matrices: a grid with bracket borders */
+.f-mat { display: inline-block; vertical-align: middle; border-left: 2px solid currentColor; border-right: 2px solid currentColor;
+         border-radius: 5px; padding: 1px 3px; }
+.f-mat table { border-collapse: collapse; }
+.f-mat td { padding: 1px 0.45em; text-align: right; white-space: nowrap; }
+.f-mat { font-size: 0.82em; }
+.row.matrow { touch-action: pan-x pan-y; }
+.row.matrow .val { min-width: 0; overflow-x: auto; }
