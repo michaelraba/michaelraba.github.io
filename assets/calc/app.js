@@ -474,8 +474,10 @@
     keyLogEl.textContent = (line + '\n' + keyLogEl.textContent).split('\n').slice(0, 8).join('\n');
   }
   if (keyDebug) setTimeout(() => keyLog('key test on (page focus=' + document.hasFocus() + ') - click the calculator, then type'), 0);
+  let demoActive = false;   // while a demo runs it owns the keyboard (a key pauses it)
   window.addEventListener('keydown', (ev) => {
     if (document.getElementById('welcome')) return;   // the welcome card handles keys while open
+    if (demoActive) return;
     const key = emacsKey(ev);
     if (keyDebug) keyLog(`key=${ev.key} code=${ev.code} shift=${ev.shiftKey} -> ${key || '(ignored)'}`);
     if (!key) return;
@@ -684,7 +686,7 @@
   // Hardware keys light the matching on-screen key, when there is one.
   const HW_LABEL = { '*': '×', '/': '÷', '-': '−', Enter: kbdOn ? 'RET' : 'ENTER', Backspace: '⌫' };
   window.addEventListener('keydown', (ev) => {
-    if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (demoActive || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const box = kbdOn ? kbdEl : keypadEl;
     const want = ev.key === 'Enter' ? (kbdOn ? 'RET' : 'ENTER') : (HW_LABEL[ev.key] || ev.key);
     const alts = [want, ev.key];
@@ -698,7 +700,7 @@
   // Your real keyboard too: down on keydown, up on keyup; no machine-gun on auto-repeat.
   const soundDown = new Set();
   window.addEventListener('keydown', (ev) => {
-    if (!KS || KS.profile === 'off' || ev.repeat || ev.metaKey || document.getElementById('welcome')) return;
+    if (demoActive || !KS || KS.profile === 'off' || ev.repeat || ev.metaKey || document.getElementById('welcome')) return;
     if (!emacsKey(ev) || /^(Shift|Control|Alt|Meta|CapsLock)/.test(ev.key)) return;
     soundDown.add(ev.code); KS.press();
   }, true);
@@ -1019,11 +1021,64 @@
 
   async function runDemo(which) {
     const demo = DEMOS[which] || DEMOS.delta;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     demoStop = false;
-    const stop = (ev) => { if (ev.isTrusted) { demoStop = true; try { narrator.pause(); } catch (_) { /* ignore */ } } };
-    window.addEventListener('keydown', stop, true);
-    padEl.addEventListener('pointerdown', stop, true);
+    demoActive = true;
+    // A pausable clock: time stands still while paused, so the keys stay in step with the voice.
+    let paused = false, pauseStart = 0, pauseTotal = 0;
+    const now = () => (paused ? pauseStart : performance.now()) - pauseTotal;
+    const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+    const sleep = async (ms) => {
+      const until = now() + ms;
+      while (!demoStop && now() < until) await tick(Math.max(10, Math.min(60, until - now())));
+    };
+    const whilePaused = async () => { while (paused && !demoStop) await tick(60); };
+    // Paused: a big ⏸ (tap to carry on) and a small ✕ (tap to stop), over the display.
+    const veil = document.createElement('div');
+    veil.id = 'demo-paused';
+    veil.innerHTML = '<button type="button" class="dp-play" aria-label="Resume the demo" title="Resume (space)">' +
+      '<span class="bar"></span><span class="bar"></span></button>' +
+      '<button type="button" class="dp-stop" aria-label="Stop the demo" title="Stop (Esc)">\u2715</button>' +
+      '<div class="dp-hint">Paused \u00b7 tap to resume</div>';
+    veil.hidden = true;
+    document.getElementById('stack-wrap').appendChild(veil);
+    function pause() {
+      if (paused || demoStop) return;
+      paused = true; pauseStart = performance.now();
+      try { narrator.pause(); } catch (_) { /* ignore */ }
+      if (KS && KS.profile !== 'off') { try { KS.release(); } catch (_) { /* ignore */ } }
+      veil.hidden = false;
+    }
+    function resume() {
+      if (!paused) return;
+      pauseTotal += performance.now() - pauseStart; paused = false;
+      veil.hidden = true;
+      if (narrator.src && !narrator.ended && narrator.currentTime > 0) { const p = narrator.play(); if (p && p.catch) p.catch(() => {}); }
+    }
+    function quit() {
+      demoStop = true; paused = false; veil.hidden = true;
+      try { narrator.pause(); } catch (_) { /* ignore */ }
+    }
+    veil.querySelector('.dp-play').addEventListener('click', (ev) => { ev.stopPropagation(); resume(); });
+    veil.querySelector('.dp-stop').addEventListener('click', (ev) => { ev.stopPropagation(); quit(); });
+    veil.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    // A tap, a key, or leaving the app pauses; while paused, space/enter resume and Esc stops.
+    const onKey = (ev) => {
+      if (!ev.isTrusted) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      if (!paused) { pause(); return; }
+      if (ev.key === ' ' || ev.key === 'Enter') resume();
+      else if (ev.key === 'Escape') quit();
+    };
+    const onTap = (ev) => { if (!ev.isTrusted) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (!paused) pause(); };
+    const onHide = () => { if (document.visibilityState === 'hidden') pause(); };
+    const eat = (ev) => { if (ev.isTrusted) { ev.preventDefault(); ev.stopPropagation(); } };   // the demo owns the stack and keys
+    window.addEventListener('keydown', onKey, true);
+    padEl.addEventListener('click', eat, true);
+    stackEl.addEventListener('click', eat, true);
+    stackEl.addEventListener('pointerup', eat, true);
+    padEl.addEventListener('pointerdown', onTap, true);
+    stackEl.addEventListener('pointerdown', onTap, true);
+    document.addEventListener('visibilitychange', onHide);
     if (kbdOn) { ui.showKeyboard(false); render(); }
     const prevSym = calc.mode.symbolic;
     if (demo.symbolic) calc.mode.symbolic = true;   // keeps π and roots exact
@@ -1035,7 +1090,7 @@
       if (b) lightUp(b, true);
       if (KS && KS.profile !== 'off') KS.press();
       disp.feed(k);
-      await wait(hold);
+      await sleep(hold);
       if (KS && KS.profile !== 'off') KS.release();
       unlight();
     };
@@ -1047,26 +1102,39 @@
       demoHighlight(step);
       demoPanel.classList.toggle('compact', !!opt.compact);
       sub().textContent = line;
+      await whilePaused();
+      if (demoStop) break;
       const clip = await playClip(n, voice, demo.dir);   // the first play happens inside the tap
-      const t0 = performance.now();
+      const t0 = now();
       const D = clip.duration > 0 ? clip.duration * 1000 : 700 + line.length * 32;
       // Keys fall between 30% and 90% of the clip, so they land while the narrator describes them,
       // with human rhythm inside that window (keySchedule).
       const plan = keys.length ? keySchedule(keys, D) : null;
       for (let i = 0; i < keys.length; i++) {
         if (demoStop) break;
-        const dt = plan.at[i] - (performance.now() - t0);
-        if (dt > 0) await wait(dt);
+        const dt = plan.at[i] - (now() - t0);
+        if (dt > 0) await sleep(dt);
+        await whilePaused();
+        if (demoStop) break;
         await press(keys[i], plan.hold[i]);
       }
-      if (clip.duration > 0) await clip.ended; else { const left = D - (performance.now() - t0); if (left > 0) await wait(left); }
-      await wait(220 + (opt.hold || 0));
+      if (clip.duration > 0) await Promise.race([clip.ended, (async () => { while (!demoStop) await tick(100); })()]);
+      else { const left = D - (now() - t0); if (left > 0) await sleep(left); }
+      await sleep(220 + (opt.hold || 0));
+      await whilePaused();
     }
     try { narrator.pause(); } catch (_) { /* ignore */ }
     if (demo.symbolic) { calc.mode.symbolic = prevSym; render(); }
-    window.removeEventListener('keydown', stop, true);
-    padEl.removeEventListener('pointerdown', stop, true);
-    if (!demoStop) await wait(1500);
+    window.removeEventListener('keydown', onKey, true);
+    padEl.removeEventListener('pointerdown', onTap, true);
+    stackEl.removeEventListener('pointerdown', onTap, true);
+    padEl.removeEventListener('click', eat, true);
+    stackEl.removeEventListener('click', eat, true);
+    stackEl.removeEventListener('pointerup', eat, true);
+    document.removeEventListener('visibilitychange', onHide);
+    veil.remove();
+    demoActive = false;
+    if (!demoStop) await tick(1500);
     demoShow(false);
     if (demoPanel) demoPanel.classList.remove('compact');
     if (!demoStop) {
@@ -1077,6 +1145,16 @@
   const DONE_KEY = 'calc-demos-done';
   const demosDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (_) { return new Set(); } };
 
+  // The card's colours: seasonal "summer" palettes (cool, soft, never loud). It follows the palette dot;
+  // with Graphite or the flat skin it rotates through Soft, True and Light Summer each time it opens.
+  let welTurn = Math.floor(Math.random() * 3);
+  function welTheme() {
+    const pal = document.documentElement.classList.contains('skeuo') ? document.documentElement.dataset.palette : '';
+    if (pal === 'true-summer') return 'true-summer';
+    if (pal === 'light-summer') return 'light-summer';
+    if (pal === 'true-winter') return 'true-winter';
+    return ['soft-summer', 'true-summer', 'light-summer'][welTurn++ % 3];
+  }
   function showWelcome(again) {
     if (document.getElementById('welcome')) return;
     const w = document.createElement('div');
@@ -1085,7 +1163,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', '#c678dd'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', '#56b6c2'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', '#d19a66']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;
@@ -1093,17 +1171,17 @@
         `<b>${seen ? '\u2713 ' : ''}${name}</b><small>${sub}</small></button>`;
     };
     const intro = again
-      ? `<div style="font-size:16px;color:#61afef;margin-bottom:8px"><b>${next ? 'Another one?' : 'You\u2019ve seen them all'}</b></div>` +
+      ? `<div class="wel-title"><b>${next ? 'Another one?' : 'You\u2019ve seen them all'}</b></div>` +
         `<p style="margin:0 0 6px">${next ? 'Pick a demo. The highlighted one is new to you.' : 'Watch any of them again, or start calculating.'}</p>`
-      : '<div style="font-size:16px;color:#61afef;margin-bottom:8px"><b>*Calc*</b> \u2014 an RPN calculator</div>' +
+      : '<div class="wel-title"><b>*Calc*</b> \u2014 an RPN calculator</div>' +
         '<p style="margin:0 0 8px">This is a stack-based (RPN) calculator. It doesn\u2019t work like a modern calculator: ' +
         'it\u2019s modeled on <b>Emacs Calc</b>, which in turn is based on the HP-48 calculators (like the <span style="white-space:nowrap">HP-48GX</span>).</p>' +
         '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
-        'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
+        'For <span style="white-space:nowrap">3 + 4</span>, type <b class="wel-key">3 ENTER 4 +</b> and the stack shows 7.</p>' +
         '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever, even for the delta of a call option:</p>' +
         '<div class="wel-expr">' + DELTA_EXPR + '</div>';
     w.innerHTML =
-      '<div class="wel-box"><div class="wel-scroll">' +
+      `<div class="wel-box" data-theme="${welTheme()}"><div class="wel-scroll">` +
       intro +
       '<div class="wel-demos">' + LIST.map(btn).join('') + '</div>' +
       `<button data-act="close" class="wel-close">${again ? 'Done' : 'Got it'}</button>` +
