@@ -1102,7 +1102,7 @@
     document.addEventListener('visibilitychange', onHide);
     if (kbdOn) { ui.showKeyboard(false); render(); }
     const prevSym = calc.mode.symbolic;
-    if (demo.symbolic) calc.mode.symbolic = true;   // keeps π and roots exact
+    calc.mode.symbolic = !!demo.symbolic;   // symbolic demos keep π and roots exact; numeric ones always give numbers
     demoShow(true, demo);
     const sub = () => demoPanel.querySelector('.demo-sub');
     const press = async (k, hold) => {
@@ -1145,7 +1145,7 @@
       await whilePaused();
     }
     try { narrator.pause(); } catch (_) { /* ignore */ }
-    if (demo.symbolic) { calc.mode.symbolic = prevSym; render(); }
+    calc.mode.symbolic = prevSym; render();
     window.removeEventListener('keydown', onKey, true);
     padEl.removeEventListener('pointerdown', onTap, true);
     stackEl.removeEventListener('pointerdown', onTap, true);
