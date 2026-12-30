@@ -523,6 +523,40 @@
   setPalette(palIdx);
   document.getElementById('stack-wrap').appendChild(dot);
 
+  // ---------- key-switch sounds ----------
+  const KS = window.KeySounds;
+  const SOUND_KEY = 'calc-switch-sound';
+  try { const v = localStorage.getItem(SOUND_KEY); if (KS && KS.profiles.includes(v)) KS.profile = v; } catch (_) { /* ignore */ }
+  const sk = document.createElement('button');
+  sk.id = 'sound-key'; sk.type = 'button'; sk.setAttribute('aria-label', 'Key switch sound');
+  sk.innerHTML = '<span class="stem"></span>';
+  const showSound = () => { sk.dataset.sw = KS ? KS.profile : 'off'; sk.title = 'Switches: ' + (KS ? KS.names[KS.profile] : 'Off'); };
+  sk.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  sk.addEventListener('click', () => {
+    if (!KS) return;
+    haptic();
+    const i = KS.profiles.indexOf(KS.profile);
+    KS.profile = KS.profiles[(i + 1) % KS.profiles.length];
+    try { localStorage.setItem(SOUND_KEY, KS.profile); } catch (_) { /* ignore */ }
+    showSound();
+    KS.press(); setTimeout(() => KS.release(), 90);   // a sample of the new switch
+    ui.say('Switches: ' + KS.names[KS.profile]); render();
+    sk.blur();
+  });
+  showSound();
+  document.getElementById('stack-wrap').appendChild(sk);
+  // Press on the way down, release on the way up, like a real switch.
+  let soundKey = null;
+  padEl.addEventListener('pointerdown', (ev) => {
+    if (!KS || KS.profile === 'off') return;
+    const b = ev.target.closest('button');
+    if (!b) return;
+    soundKey = b; KS.press();
+  }, true);
+  const soundUp = () => { if (soundKey && KS) KS.release(); soundKey = null; };
+  padEl.addEventListener('pointerup', soundUp, true);
+  padEl.addEventListener('pointercancel', () => { soundKey = null; }, true);
+
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
   function showWelcome() {

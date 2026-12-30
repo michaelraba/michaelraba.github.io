@@ -472,3 +472,27 @@ html.skeuo #plot { background: linear-gradient(var(--disp-top), var(--disp-bot))
 html.skeuo .plot-head { border-bottom-color: rgba(0,0,0,.2); }
 html.skeuo .plot-title { color: var(--disp-fg); }
 html.skeuo .plot-btn { background: linear-gradient(#fafbfc, #dee0e4); color: #3a3d43; border: 1px solid rgba(0,0,0,.2); }
+
+/* key-switch sound picker: a tiny keycap showing the switch stem colour */
+#sound-key {
+  position: absolute; top: 9px; right: 64px; z-index: 5;
+  width: 18px; height: 18px; padding: 0; border-radius: 4px; cursor: pointer;
+  border: 1px solid rgba(0,0,0,.3);
+  background: linear-gradient(#f7f8f9, #d9dcdf);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.3);
+  display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+}
+html.skeuo #sound-key { right: 88px; }
+#sound-key:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+#sound-key .stem { position: relative; width: 8px; height: 8px; }
+#sound-key .stem::before, #sound-key .stem::after {   /* the Cherry MX "+" stem */
+  content: ""; position: absolute; background: var(--stem, #9a9ea4); border-radius: 1px;
+}
+#sound-key .stem::before { left: 3px; top: 0; width: 2px; height: 8px; }
+#sound-key .stem::after { left: 0; top: 3px; width: 8px; height: 2px; }
+#sound-key[data-sw="off"] .stem::before, #sound-key[data-sw="off"] .stem::after { opacity: .35; }
+#sound-key[data-sw="blue"]  { --stem: #2f6fd6; }
+#sound-key[data-sw="brown"] { --stem: #8a5a2e; }
+#sound-key[data-sw="red"]   { --stem: #d0372c; }
+#sound-key[data-sw="topre"] .stem::before { left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; background: #8d939a; }
+#sound-key[data-sw="topre"] .stem::after { display: none; }
