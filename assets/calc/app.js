@@ -694,8 +694,9 @@
     [12, '31 keystrokes, zero parentheses, and you saw every step along the way. That\'s the beauty of RPN.', [],
         'Thirty-one keystrokes, zero parentheses, and you saw every step along the way. That\'s the beauty of RPN.'],
   ];
-  // Five narrators; each run picks one. Clips: voice/<name>/01.m4a … (made with voice/make-voices.py)
-  const VOICES = ['xiaobei', 'xiaoni', 'xiaoxiao', 'xiaoyi', 'xiaoyi-heart'];
+  // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
+  // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
+  const VOICES = ['michael'];
   const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap' };
   let demoPanel = null, demoStop = false;
   function demoShow(on) {
