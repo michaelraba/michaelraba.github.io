@@ -471,12 +471,49 @@
   }
   if (keyDebug) setTimeout(() => keyLog('key test on (page focus=' + document.hasFocus() + ') - click the calculator, then type'), 0);
   window.addEventListener('keydown', (ev) => {
+    if (document.getElementById('welcome')) return;   // the welcome card handles keys while open
     const key = emacsKey(ev);
     if (keyDebug) keyLog(`key=${ev.key} code=${ev.code} shift=${ev.shiftKey} -> ${key || '(ignored)'}`);
     if (!key) return;
     ev.preventDefault();
     disp.feed(key);
   }, true);
+
+  // ---------- first-run welcome ----------
+  const WELCOME_KEY = 'calc-welcome-seen';
+  function showWelcome() {
+    const w = document.createElement('div');
+    w.id = 'welcome';
+    w.setAttribute('role', 'dialog');
+    w.setAttribute('aria-label', 'About this calculator');
+    w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
+    w.innerHTML =
+      '<div style="max-width:440px;padding:18px 20px;border-radius:12px;background:#2b2f38;color:#d7dae0;font:14px/1.5 ui-monospace,monospace;box-shadow:0 8px 32px #000a">' +
+      '<div style="font-size:16px;color:#61afef;margin-bottom:8px"><b>*Calc*</b> \u2014 an RPN calculator</div>' +
+      '<p style="margin:0 0 8px">This is a stack-based (RPN) calculator. It doesn\u2019t work like a modern calculator: ' +
+      'it\u2019s modeled on <b>Emacs Calc</b>, which in turn is based on the HP-48 calculators (like the <span style="white-space:nowrap">HP-48GX</span>).</p>' +
+      '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
+      'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
+      '<p style="margin:0 0 14px">Its power is in manipulating data on the stack. It\u2019s meant for hackers.</p>' +
+      '<button style="width:100%;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Got it</button>' +
+      '</div>';
+    const close = () => {
+      w.remove();
+      window.removeEventListener('keydown', onKey, true);
+      try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) { /* ignore */ }
+    };
+    // While the card is open, Enter / Esc / Space just close it.
+    const onKey = (ev) => {
+      if (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); ev.stopImmediatePropagation(); close(); }
+    };
+    w.querySelector('button').addEventListener('click', close);
+    w.addEventListener('click', (ev) => { if (ev.target === w) close(); });
+    window.addEventListener('keydown', onKey, true);
+    document.body.appendChild(w);
+  }
+  let seenWelcome = false;
+  try { seenWelcome = !!localStorage.getItem(WELCOME_KEY); } catch (_) { /* ignore */ }
+  if (!seenWelcome) showWelcome();
 
   // ---------- key-grabbing extensions (Vimium etc.) ----------
   // Vimium uses digits and letters for its own commands, so the calculator never
