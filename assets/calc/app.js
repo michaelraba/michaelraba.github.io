@@ -654,41 +654,88 @@
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
   // The demo expression:  ((2 + 3/4)(1/2 + 1/3)) / (1 − 1/(1 + 1/2))  =  55/8
+  // Each piece is wrapped in data-s="step" so the demo can highlight it while it's computed.
   const fr = (n, d) => `<span class="f-frac"><span>${n}</span><span>${d}</span></span>`;
-  const par = (x, big) => `<span class="wel-par${big ? ' big' : ''}">(</span>${x}<span class="wel-par${big ? ' big' : ''}">)</span>`;
-  const DEMO_EXPR = fr(
-    par('2 + ' + fr('3', '4'), true) + ' ' + par(fr('1', '2') + ' + ' + fr('1', '3'), true),
-    '1 \u2212 ' + fr('1', '1 + ' + fr('1', '2')));
+  const par = (x) => `<span class="wel-par big">(</span>${x}<span class="wel-par big">)</span>`;
+  const hx = (s, x) => `<span class="hx" data-s="${s}">${x}</span>`;
+  const DEMO_EXPR = hx(7, fr(
+    hx(3, hx(1, par('2\u00a0+\u00a0' + fr('3', '4'))) + '\u2009' + hx(2, par(fr('1', '2') + '\u00a0+\u00a0' + fr('1', '3')))),
+    hx(6, '1\u00a0\u2212\u00a0' + hx(5, fr('1', hx(4, '1\u00a0+\u00a0' + fr('1', '2')))))));
+  // [step to highlight, what the narrator says, keys]
   const DEMO = [
-    ['2 + 3/4',                  ['2', 'RET', '3', 'RET', '4', '/', '+']],
-    ['1/2 + 1/3',                ['2', '&', '3', '&', '+']],
-    ['multiply: the numerator',  ['*']],
-    ['1 + 1/2',                  ['1', 'RET', '1', 'RET', '2', '&', '+']],
-    ['1 / (1 + 1/2)',            ['&']],
-    ['1 \u2212 that: the denominator', ['-']],
-    ['divide',                   ['/']],
+    [0, 'Here is the expression. On an ordinary calculator you would be juggling parentheses. ' +
+        'In R P N we simply work from the inside out, and the stack remembers every intermediate result for us.', []],
+    [1, 'Two plus three quarters. Two, enter. Three, enter. Four, divide, plus. Eleven quarters.',
+        ['2', 'RET', '3', 'RET', '4', '/', '+']],
+    [2, 'Now one half plus one third. The reciprocal key gives us the half and the third directly. Five sixths.',
+        ['2', '&', '3', '&', '+']],
+    [3, 'Multiply. Both factors were already waiting on the stack, so the numerator is finished. No parentheses were needed.',
+        ['*']],
+    [4, 'Now the denominator, again from the inside out. One plus one half: three halves.',
+        ['1', 'RET', '1', 'RET', '2', '&', '+']],
+    [5, 'Take the reciprocal. Two thirds.', ['&']],
+    [6, 'One minus that. Notice the one we entered earlier was still sitting underneath, waiting. One third.', ['-']],
+    [7, 'Finally, divide. Fifty five eighths, which is six point eight seven five.', ['/']],
+    [8, 'This is postfix notation: the reverse of the Polish notation that Jan Łukasiewicz introduced in the nineteen twenties. ' +
+         'The operator always comes last, so there is never any ambiguity, and never an equals key.', []],
   ];
   const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER' };
-  let demoCaption = null, demoStop = false;
-  function caption(html) {
-    if (!demoCaption) {
-      demoCaption = document.createElement('div');
-      demoCaption.id = 'demo-caption';
-      document.getElementById('stack-wrap').appendChild(demoCaption);
+  let demoPanel = null, demoStop = false;
+  function demoShow(on) {
+    if (on && !demoPanel) {
+      demoPanel = document.createElement('div');
+      demoPanel.id = 'demo-panel';
+      demoPanel.innerHTML = `<div class="demo-expr">${DEMO_EXPR}</div><div class="demo-sub"></div>`;
+      document.getElementById('stack-wrap').appendChild(demoPanel);
     }
-    demoCaption.innerHTML = html;
-    demoCaption.classList.toggle('show', !!html);
+    if (demoPanel) requestAnimationFrame(() => demoPanel.classList.toggle('show', on));
+  }
+  function demoHighlight(step) {
+    if (!demoPanel) return;
+    demoPanel.querySelectorAll('.hx').forEach((el) => {
+      const s = Number(el.dataset.s);
+      el.classList.toggle('on', s === step);
+      el.classList.toggle('done', step > 0 && s < step && !el.querySelector(`[data-s="${step}"]`));
+    });
+  }
+  // The narrator: the best English voice this device has.
+  function pickVoice() {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    const en = vs.filter((v) => /^en[-_]/i.test(v.lang));
+    const score = (v) => (/premium|enhanced|natural|neural/i.test(v.name) ? 4 : 0) +
+      (/Ava|Samantha|Daniel|Serena|Karen|Moira|Google US English|Google UK English/i.test(v.name) ? 2 : 0) +
+      (/en[-_]US/i.test(v.lang) ? 1 : 0) - (/compact|novelty|whisper|bad news|bells|boing|bubbles|cellos|jester|organ|trinoids|zarvox/i.test(v.name) ? 10 : 0);
+    return en.sort((x, y) => score(y) - score(x))[0] || null;
+  }
+  function speak(text) {
+    return new Promise((resolve) => {
+      const fallback = setTimeout(resolve, 2000 + text.length * 95);   // only if speech never reports back
+      const done = () => { clearTimeout(fallback); resolve(); };
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice(); if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US'; u.rate = 1.04; u.pitch = 1;
+        u.onend = done; u.onerror = done;
+        speechSynthesis.speak(u);
+      } catch (_) { /* subtitles still run */ }
+    });
   }
   async function runDemo() {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     demoStop = false;
-    const stop = (ev) => { if (ev.isTrusted) demoStop = true; };
+    const stop = (ev) => { if (ev.isTrusted) { demoStop = true; try { speechSynthesis.cancel(); } catch (_) { /* ignore */ } } };
     window.addEventListener('keydown', stop, true);
     padEl.addEventListener('pointerdown', stop, true);
     if (kbdOn) { ui.showKeyboard(false); render(); }
-    for (const [what, keys] of DEMO) {
+    demoShow(true);
+    const sub = () => demoPanel.querySelector('.demo-sub');
+    for (const [step, line, keys] of DEMO) {
       if (demoStop) break;
-      caption(`<b>${what}</b>`);
+      demoHighlight(step);
+      sub().textContent = line.replace('R P N', 'RPN');
+      const talk = speak(line);          // the first call happens inside the tap, which iOS needs
+      await wait(350);
       for (const k of keys) {
         if (demoStop) break;
         const label = DEMO_LABEL[k] || k;
@@ -696,19 +743,18 @@
         if (b) lightUp(b, true);
         if (KS && KS.profile !== 'off') KS.press();
         disp.feed(k);
-        await wait(70);
+        await wait(90);
         if (KS && KS.profile !== 'off') KS.release();
         unlight();
-        await wait(75);
+        await wait(110);
       }
-      await wait(380);
+      await talk;
+      await wait(250);
     }
     window.removeEventListener('keydown', stop, true);
     padEl.removeEventListener('pointerdown', stop, true);
-    if (demoStop) { caption(''); return; }
-    caption('= <b>55/8</b> = 6.875 &nbsp;\u2014 no parentheses, no = key');
-    await wait(4500);
-    caption('');
+    if (!demoStop) await wait(1500);
+    demoShow(false);
   }
 
   function showWelcome() {
@@ -740,7 +786,7 @@
       if (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); ev.stopImmediatePropagation(); close(); }
     };
     w.querySelector('[data-act="close"]').addEventListener('click', close);
-    w.querySelector('[data-act="demo"]').addEventListener('click', () => { close(); setTimeout(runDemo, 250); });
+    w.querySelector('[data-act="demo"]').addEventListener('click', () => { close(); runDemo(); });
     w.addEventListener('click', (ev) => { if (ev.target === w) close(); });
     window.addEventListener('keydown', onKey, true);
     document.body.appendChild(w);

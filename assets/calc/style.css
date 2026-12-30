@@ -671,3 +671,34 @@ html.skeuo .key, html.skeuo .kb { -webkit-font-smoothing: antialiased; }
 html.skeuo #demo-caption { background: rgba(255,255,255,.75); color: #2b2f36; border-color: rgba(0,0,0,.18);
   font-family: "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 html.skeuo #demo-caption b { color: var(--acc-lo); }
+
+/* the Show me panel: the expression on the display, the step being computed lit up, subtitles below */
+#demo-panel { position: absolute; left: 8px; right: 8px; top: 40px; z-index: 6; pointer-events: none;
+  padding: 10px 12px 9px; border-radius: 10px; text-align: center;
+  background: color-mix(in srgb, var(--bg-alt) 94%, transparent); border: 1px solid var(--base-hi); color: var(--fg);
+  opacity: 0; transform: translateY(-6px); transition: opacity .25s, transform .25s; }
+#demo-panel.show { opacity: 1; transform: none; }
+.demo-expr { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-size: clamp(15px, 4.6vw, 21px); line-height: 1.25; }
+.demo-expr .f-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .1em; }
+.demo-expr .f-frac > span { padding: 0 .1em; }
+.demo-expr .f-frac > span:first-child { border-bottom: 1px solid currentColor; }
+.hx { border-radius: 5px; transition: background .2s, color .2s, box-shadow .2s; }
+.hx.on { background: color-mix(in srgb, var(--yellow) 22%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--yellow) 55%, transparent); color: #fff; }
+.hx.on .hx { background: none; box-shadow: none; }
+.hx.done { color: var(--green); }
+.demo-sub { margin-top: 8px; font: 12.5px/1.4 var(--mono); color: var(--fg-dim); min-height: 2.8em; }
+html.skeuo #demo-panel { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.16); color: #24282e; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+html.skeuo .hx.on { background: color-mix(in srgb, var(--acc-hi) 28%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); color: #111; }
+html.skeuo .hx.done { color: var(--acc-lo); }
+html.skeuo[data-palette="true-winter"] #demo-panel { background: rgba(20,24,30,.88); color: #eef2f8; border-color: rgba(255,255,255,.12); }
+html.skeuo[data-palette="true-winter"] .hx.on { color: #fff; }
+html.skeuo[data-palette="true-winter"] .hx.done { color: var(--acc-hi); }
+html.skeuo .demo-sub { color: #5a6068; font-family: "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; }
+
+/* highlight boxes wrap the whole piece, including stacked fractions */
+.demo-expr .hx { display: inline-flex; align-items: center; vertical-align: middle; padding: 1px 2px; }
+.demo-expr > .hx { padding: 0; }
+#demo-panel { top: 36px; padding: 7px 10px 6px; }
+.demo-expr { font-size: clamp(14px, 4.1vw, 19px); }
+.demo-sub { margin-top: 5px; font-size: 12px; min-height: 2.6em; }
+html.skeuo .demo-sub { font-size: 12px; }
