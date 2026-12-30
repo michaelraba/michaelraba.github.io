@@ -92,6 +92,7 @@
           if (def.k === 'SYM' && this.sym) cls.push('on');
           if (['SHIFT', 'CTRL', 'META', 'SYM', 'CALC', 'DEL', 'TAB', 'ESC'].includes(def.k)) cls.push('mod');
           if (def.k === 'RET') cls.push('ret');
+          if (def.k === 'CALC') cls.push('special');
           // Caption: the command this key would run in the current prefix / modifier state
           let cap = '';
           const special = ['SHIFT', 'CTRL', 'META', 'SYM', 'CALC'].includes(def.k);

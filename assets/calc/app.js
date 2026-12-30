@@ -228,7 +228,7 @@
     for (const row of rows) for (const def of row) {
       const i = keypadDefs.push(def) - 1;
       const on = (def.flag === 'K' && disp.keep) || (def.flag && calc.flags[def.flag]);
-      const cls = `key ${def.c || 'num'}${on ? ' on' : ''}`;
+      const cls = `key ${def.c || 'num'}${on ? ' on' : ''}${def.kbd ? ' special' : ''}`;
       const style = def.span ? ` style="grid-column: span ${def.span}"` : '';
       html.push(def.c === 'hint'
         ? `<div class="${cls}"${style}>${esc(keypadLabel(def))}</div>`
@@ -484,15 +484,15 @@
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   function applySkin(skeuo) {
     document.documentElement.classList.toggle('skeuo', skeuo);
-    if (metaTheme) metaTheme.setAttribute('content', skeuo ? '#c4c8cc' : '#21242b');
+    if (metaTheme) metaTheme.setAttribute('content', skeuo ? '#e3e5e7' : '#21242b');
   }
   let skeuo = false;
   try { skeuo = localStorage.getItem(SKIN_KEY) === 'skeuo'; } catch (_) { /* ignore */ }
   applySkin(skeuo);
   const sw = document.createElement('label');
   sw.id = 'skin-switch';
-  sw.title = 'Classic look';
-  sw.innerHTML = '<input type="checkbox" aria-label="Classic look"><span class="track"><span class="knob"></span></span>';
+  sw.title = 'Aluminum';
+  sw.innerHTML = '<input type="checkbox" aria-label="Aluminum look"><span class="track"><span class="knob"></span></span>';
   const swInput = sw.querySelector('input');
   swInput.checked = skeuo;
   swInput.addEventListener('change', () => {
@@ -504,6 +504,24 @@
   // Taps on the switch shouldn't count as taps on the stack below it.
   sw.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   document.getElementById('stack-wrap').appendChild(sw);
+
+  const PALETTES = [['graphite', 'Graphite'], ['true-summer', 'True Summer'], ['light-summer', 'Light Summer'], ['true-winter', 'True Winter']];
+  const PAL_KEY = 'calc-palette';
+  let palIdx = 0;
+  try { palIdx = Math.max(0, PALETTES.findIndex(([id]) => id === localStorage.getItem(PAL_KEY))); } catch (_) { /* ignore */ }
+  const setPalette = (i) => { palIdx = i; document.documentElement.dataset.palette = PALETTES[i][0]; dot.title = 'Palette: ' + PALETTES[i][1]; };
+  const dot = document.createElement('button');
+  dot.id = 'palette-dot'; dot.type = 'button'; dot.setAttribute('aria-label', 'Change palette');
+  dot.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  dot.addEventListener('click', () => {
+    haptic();
+    setPalette((palIdx + 1) % PALETTES.length);
+    try { localStorage.setItem(PAL_KEY, PALETTES[palIdx][0]); } catch (_) { /* ignore */ }
+    ui.say('Palette: ' + PALETTES[palIdx][1]); render();
+    dot.blur();
+  });
+  setPalette(palIdx);
+  document.getElementById('stack-wrap').appendChild(dot);
 
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
