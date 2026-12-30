@@ -653,39 +653,51 @@
 
   // ---------- first-run welcome ----------
   const WELCOME_KEY = 'calc-welcome-seen';
-  // The demo expression:  ((2 + 3/4)(1/2 + 1/3)) / (1 − 1/(1 + 1/2))  =  55/8
+  // The demo: the delta of a call option, Black–Scholes.  Δ = N(d₁),
+  //   d₁ = (ln(S/K) + (r + σ²/2)·T) / (σ·√T)   with S=105, K=100, r=5%, σ=20%, T=½.
   // Each piece is wrapped in data-s="step" so the demo can highlight it while it's computed.
   const fr = (n, d) => `<span class="f-frac"><span>${n}</span><span>${d}</span></span>`;
   const par = (x) => `<span class="wel-par big">(</span>${x}<span class="wel-par big">)</span>`;
   const hx = (s, x) => `<span class="hx" data-s="${s}">${x}</span>`;
-  const DEMO_EXPR = hx(7, fr(
-    hx(3, hx(1, par('2\u00a0+\u00a0' + fr('3', '4'))) + '\u2009' + hx(2, par(fr('1', '2') + '\u00a0+\u00a0' + fr('1', '3')))),
-    hx(6, '1\u00a0\u2212\u00a0' + hx(5, fr('1', hx(4, '1\u00a0+\u00a0' + fr('1', '2')))))));
-  // [step to highlight, what the narrator says, keys]
+  const sp = '\u00a0', op = (o) => sp + o + sp;
+  const DEMO_HEAD = 'Call delta \u00b7 Black\u2013Scholes \u00b7 S 105 \u00b7 K 100 \u00b7 r 5% \u00b7 \u03c3 20% \u00b7 T \u00bd';
+  const DEMO_EXPR = hx(11, 'N' + par(hx(10, fr(
+    hx(7, hx(2, 'ln' + par(hx(1, fr('105', '100')))) + op('+') +
+          hx(6, par(hx(5, '0.05' + op('+') + hx(4, fr(hx(3, '0.2\u00b2'), '2')))) + op('\u00b7') + '0.5')),
+    hx(9, '0.2' + op('\u00b7') + hx(8, '\u221a0.5'))))));
+  // [step to highlight, subtitle, keys, what the narrator says]
   const DEMO = [
-    [0, 'Here is the expression. On an ordinary calculator you would be juggling parentheses. ' +
-        'In R P N we simply work from the inside out, and the stack remembers every intermediate result for us.', []],
-    [1, 'Two plus three quarters. Two, enter. Three, enter. Four, divide, plus. Eleven quarters.',
-        ['2', 'RET', '3', 'RET', '4', '/', '+']],
-    [2, 'Now one half plus one third. The reciprocal key gives us the half and the third directly. Five sixths.',
-        ['2', '&', '3', '&', '+']],
-    [3, 'Multiply. Both factors were already waiting on the stack, so the numerator is finished. No parentheses were needed.',
-        ['*']],
-    [4, 'Now the denominator, again from the inside out. One plus one half: three halves.',
-        ['1', 'RET', '1', 'RET', '2', '&', '+']],
-    [5, 'Take the reciprocal. Two thirds.', ['&']],
-    [6, 'One minus that. Notice the one we entered earlier was still sitting underneath, waiting. One third.', ['-']],
-    [7, 'Finally, divide. Fifty five eighths, which is six point eight seven five.', ['/']],
-    [8, 'This is postfix notation: the reverse of the Polish notation that Jan Łukasiewicz introduced in the nineteen twenties. ' +
-         'The operator always comes last, so there is never any ambiguity, and never an equals key.', []],
+    [0, 'On an algebraic calculator this is ten parentheses, typed blind. In RPN we never type one: we work from the inside out, and the stack holds every intermediate result.', [],
+        'This is the delta of a call option, from Black Scholes. On an algebraic calculator, that is ten parentheses, all typed blind. In R P N, we never type a single one. We work from the inside out, and the stack holds every intermediate result.'],
+    [1, 'Spot over strike: 105 ENTER 100 \u00f7', ['1', '0', '5', 'RET', '1', '0', '0', '/'],
+        'Spot over strike. One oh five, enter, one hundred, divide.'],
+    [2, 'ln. We just leave it on the stack; it will wait for us.', ['L'],
+        'Take the natural log, and simply leave it on the stack. It will wait for us.'],
+    [3, 'Volatility squared: 0.2 ENTER 2 y\u02e3', ['.', '2', 'RET', '2', '^'],
+        'Now volatility squared. Point two, enter, two, power.'],
+    [4, 'Halve it: 2 \u00f7', ['2', '/'], 'Halve it.'],
+    [5, '+ the 5% risk-free rate', ['.', '0', '5', '+'], 'Add the five percent risk free rate.'],
+    [6, '\u00d7 half a year', ['.', '5', '*'], 'Times half a year.'],
+    [7, '+ : the log was right underneath. Numerator done.', ['+'],
+        'Plus. The log we parked earlier was right underneath, so the numerator is done.'],
+    [8, 'The denominator: \u221aT', ['.', '5', 'Q'], 'The denominator. The square root of time.'],
+    [9, '\u00d7 volatility', ['.', '2', '*'], 'Times volatility.'],
+    [10, '\u00f7 \u2192 d\u2081 = 0.5925', ['/'], 'Divide. d one is zero point five nine two five.'],
+    [11, 'Slide mean 0 and sd 1 underneath with two swaps, then the normal distribution (I k N): \u0394 = 0.7232 shares to hedge each call.',
+        ['0', 'TAB', '1', 'TAB', 'I', 'k', 'N'],
+        'For the delta, slide a mean of zero and a standard deviation of one underneath, with two swaps. Then the normal distribution. Delta is zero point seven two three: the shares you hold to hedge each call.'],
+    [12, '31 keystrokes for d\u2081, no parentheses, every intermediate result on screen. That is postfix: the reverse of Jan \u0141ukasiewicz\u2019s Polish notation.', [],
+        'Thirty one keystrokes for d one, no parentheses, and every intermediate result was on screen the whole time. That is postfix notation: the reverse of the Polish notation of Jan Łukasiewicz.'],
   ];
-  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER' };
+  // Five narrators; each run picks one. Clips: voice/<name>/01.m4a … (made with voice/make-voices.py)
+  const VOICES = ['xiaobei', 'xiaoni', 'xiaoxiao', 'xiaoyi', 'xiaoyi-heart'];
+  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap' };
   let demoPanel = null, demoStop = false;
   function demoShow(on) {
     if (on && !demoPanel) {
       demoPanel = document.createElement('div');
       demoPanel.id = 'demo-panel';
-      demoPanel.innerHTML = `<div class="demo-expr">${DEMO_EXPR}</div><div class="demo-sub"></div>`;
+      demoPanel.innerHTML = `<div class="demo-head">${DEMO_HEAD}</div><div class="demo-expr">${DEMO_EXPR}</div><div class="demo-sub"></div>`;
       document.getElementById('stack-wrap').appendChild(demoPanel);
     }
     if (demoPanel) requestAnimationFrame(() => demoPanel.classList.toggle('show', on));
@@ -702,7 +714,7 @@
   // One <audio> element is reused, so the first tap unlocks playback for the whole demo (iOS).
   const narrator = new Audio();
   narrator.preload = 'auto';
-  function playClip(n) {
+  function playClip(n, voice) {
     // Resolves { duration, ended } once the clip starts, or { duration: 0 } if there is no clip.
     return new Promise((resolve) => {
       let settled = false;
@@ -712,7 +724,7 @@
       narrator.onended = () => endIt();
       narrator.onerror = () => { give({ duration: 0, ended: Promise.resolve() }); endIt(); };
       narrator.onloadedmetadata = () => give({ duration: narrator.duration || 0, ended });
-      narrator.src = `voice/${String(n).padStart(2, '0')}.m4a`;
+      narrator.src = `voice/${voice}/${String(n).padStart(2, '0')}.m4a`;
       const p = narrator.play();
       if (p && p.catch) p.catch(() => give({ duration: 0, ended: Promise.resolve() }));
       setTimeout(() => give({ duration: 0, ended: Promise.resolve() }), 2500);
@@ -738,12 +750,13 @@
       unlight();
     };
     let n = 0;
+    const voice = VOICES[Math.floor(Math.random() * VOICES.length)];
     for (const [step, line, keys] of DEMO) {
       n++;
       if (demoStop) break;
       demoHighlight(step);
-      sub().textContent = line.replace('R P N', 'RPN');
-      const clip = await playClip(n);          // the first play happens inside the tap
+      sub().textContent = line;
+      const clip = await playClip(n, voice);   // the first play happens inside the tap
       const t0 = performance.now();
       const D = clip.duration > 0 ? clip.duration * 1000 : 700 + line.length * 32;
       // Keys fall between 30% and 90% of the clip, evenly, so they land while the narrator describes them.
@@ -777,7 +790,7 @@
       'it\u2019s modeled on <b>Emacs Calc</b>, which in turn is based on the HP-48 calculators (like the <span style="white-space:nowrap">HP-48GX</span>).</p>' +
       '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
       'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
-      '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever:</p>' +
+      '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever, even for the delta of a call option:</p>' +
       '<div class="wel-expr">' + DEMO_EXPR + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:14px">' +
       '<button data-act="demo" style="flex:1;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me</button>' +

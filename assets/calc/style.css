@@ -702,3 +702,6 @@ html.skeuo .demo-sub { color: #5a6068; font-family: "Lucida Grande", "Helvetica 
 .demo-expr { font-size: clamp(14px, 4.1vw, 19px); }
 .demo-sub { margin-top: 5px; font-size: 12px; min-height: 2.6em; }
 html.skeuo .demo-sub { font-size: 12px; }
+.demo-head { font: 11px/1.3 var(--mono); color: var(--fg-dim); margin-bottom: 4px; }
+html.skeuo .demo-head { font-family: "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; color: #6a7078; }
+html.skeuo[data-palette="true-winter"] .demo-head { color: #9aa3b2; }
