@@ -1,0 +1,11 @@
+Let's design a soda can. It holds three hundred fifty-five milliliters, and the lids use thicker metal than the walls, so they cost more. What shape costs the least? We'll do it all symbolically, and plug in numbers only at the very end.
+Lids first. Apostrophe r, enter, enter, times. That's r squared. Times k, the lid cost. Then two, times, pi, times.
+The side. R, times h, times two pi. Then plus. That's the cost of the metal.
+The volume fixes the height. V, over pi r squared. Store it as h.
+Equals substitutes it in. Now the cost depends on r alone.
+Differentiate with respect to r. A, D.
+Clear the fraction. R, enter, enter, times, times. Then expand.
+Solve for r. A, S. That's the best radius, and it's still fully symbolic.
+Now the numbers, all at once. S, L. V is three fifty-five, and k is two. Three point oh five centimeters.
+And the height. H, equals, then the same trick. Twelve point two centimeters. That's four times the radius, which is why real soda cans are tall and thin.
+Symbols the whole way. One derivative, one solve, and numbers only at the end.

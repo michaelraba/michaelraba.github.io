@@ -755,11 +755,44 @@
     [9, 'Algebra for the variables, RPN for everything else, and two graphs, all on the same stack.', ['C-g'],
         'Algebra for the variables, R P N for everything else, and two graphs, all on the same stack.'],
   ];
+  // The fourth demo: a soda can that uses the least metal, all symbolic until the very end.
+  //   cost = 2πk·r² (lids, k = lid metal cost ratio) + 2π·r·h (side),  V = πr²h  →  r = ∛(V/(2πk)),  h = 4r for k = 2
+  const cbrt = (x) => `<span class="f-sqrt"><span class="f-rad">\u221b</span><span class="f-under">${x}</span></span>`;
+  const CAN_HEAD = 'Design a soda can \u00b7 355 ml \u00b7 lids cost twice the walls \u00b7 least metal \u00b7 all symbolic';
+  const CAN_EXPR = '<div>cost' + op('=') + hx(3, hx(1, '2\u03c0k\u00b7r\u00b2') + op('+') + hx(2, '2\u03c0\u00b7r\u00b7h')) +
+      op('') + op('') + hx(4, 'h' + op('=') + fr('V', '\u03c0r\u00b2')) + '</div>' +
+    '<div style="margin-top:6px">' + hx(5, fr('d cost', 'dr') + op('=') + '0') + op('\u21d2') + hx(6, 'r' + op('=') + cbrt(fr('V', '2\u03c0k'))) +
+      op('') + hx(7, 'V = 355, k = 2') + '</div>';
+  const CAN = [
+    [0, 'Design a soda can: it holds 355 ml, and the lids use thicker metal than the walls. What shape costs the least? All symbolic, numbers only at the very end.', [],
+        'Let\'s design a soda can. It holds three hundred fifty-five milliliters, and the lids use thicker metal than the walls, so they cost more. What shape costs the least? We\'ll do it all symbolically, and plug in numbers only at the very end.'],
+    [1, 'Lids first: \'r ENTER ENTER \u00d7 is r\u00b2. Times k, the lid cost, then 2 \u00d7 \u03c0 \u00d7.', ["'", 'r', 'RET', 'RET', '*', "'", 'k', 'RET', '*', '2', '*', 'P', '*'],
+        'Lids first. Apostrophe r, enter, enter, times. That\'s r squared. Times k, the lid cost. Then two, times, pi, times.'],
+    [2, 'The side: r \u00d7 h \u00d7 2\u03c0, then plus. That\'s the cost of the metal.', ["'", 'r', 'RET', "'", 'h', 'RET', '*', '2', '*', 'P', '*', '+'],
+        'The side. R, times h, times two pi. Then plus. That\'s the cost of the metal.'],
+    [4, 'The volume fixes the height: V \u00f7 \u03c0r\u00b2, and store it as h (s t h).', ["'", 'V', 'RET', 'P', '/', "'", 'r', 'RET', 'RET', '*', '/', 's', 't', 'h', 'RET'],
+        'The volume fixes the height. V, over pi r squared. Store it as h.'],
+    [3, 'Equals (=) substitutes it. Now the cost depends on r alone.', ['='],
+        'Equals substitutes it in. Now the cost depends on r alone.', { hold: 600 }],
+    [5, 'Differentiate with respect to r: a d.', ['a', 'd', 'C-u', 'r', 'RET'],
+        'Differentiate with respect to r. A, D.', { hold: 600 }],
+    [5, 'Clear the fraction: \'r ENTER ENTER \u00d7 \u00d7, then expand (a x).', ["'", 'r', 'RET', 'RET', '*', '*', 'a', 'x'],
+        'Clear the fraction. R, enter, enter, times, times. Then expand.', { hold: 600 }],
+    [6, 'Solve for r: a S. The best radius, still fully symbolic.', ['a', 'S', 'C-u', 'r', 'RET'],
+        'Solve for r. A, S. That\'s the best radius, and it\'s still fully symbolic.', { hold: 900 }],
+    [7, 'Now the numbers, all at once (s l): V = 355, k = 2. r = 3.05 cm.', ['s', 'l', 'C-u', ...typed('V = 355, k = 2'), 'RET'],
+        'Now the numbers, all at once. S, L. V is three fifty-five, and k is two. Three point oh five centimeters.', { hold: 600 }],
+    [7, 'And the height: \'h =, then s l again. 12.2 cm, four times the radius: why real cans are tall and thin.', ["'", 'h', 'RET', '=', 's', 'l', 'C-u', ...typed('V = 355, r = 3.0456'), 'RET'],
+        'And the height. H, equals, then the same trick. Twelve point two centimeters. That\'s four times the radius, which is why real soda cans are tall and thin.', { hold: 600 }],
+    [8, 'Symbols the whole way: one derivative, one solve, and numbers only at the end.', [],
+        'Symbols the whole way. One derivative, one solve, and numbers only at the end.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
     stress: { head: STRESS_HEAD, expr: STRESS_EXPR, steps: STRESS, dir: 'stress/' },
     irr: { head: IRR_HEAD, expr: IRR_EXPR, steps: IRR, dir: 'irr/' },
+    can: { head: CAN_HEAD, expr: CAN_EXPR, steps: CAN, dir: 'can/', symbolic: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
@@ -811,6 +844,8 @@
     window.addEventListener('keydown', stop, true);
     padEl.addEventListener('pointerdown', stop, true);
     if (kbdOn) { ui.showKeyboard(false); render(); }
+    const prevSym = calc.mode.symbolic;
+    if (demo.symbolic) calc.mode.symbolic = true;   // keeps π and roots exact
     demoShow(true, demo);
     const sub = () => demoPanel.querySelector('.demo-sub');
     const press = async (k, hold) => {
@@ -846,6 +881,7 @@
       await wait(220 + (opt.hold || 0));
     }
     try { narrator.pause(); } catch (_) { /* ignore */ }
+    if (demo.symbolic) { calc.mode.symbolic = prevSym; render(); }
     window.removeEventListener('keydown', stop, true);
     padEl.removeEventListener('pointerdown', stop, true);
     if (!demoStop) await wait(1500);
@@ -867,7 +903,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', '#c678dd']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;

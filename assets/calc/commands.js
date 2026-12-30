@@ -227,6 +227,22 @@
   bind('m m', 'calc-save-modes', 'save', (d) => say(d, 'Modes are saved automatically'));
 
   // --- s: store, r: recall ---
+  // s l: let — several variables at once, e.g.  V = 355, k = 2  (not stored; Emacs Calc's s l takes one at a time)
+  bind('s l', 'calc-let', 'let vars', (d) => {
+    const free = d.calc.formulaVars().filter((v) => !(v in E.CONSTANTS));
+    if (!free.length) throw new CalcError('No variables in the formula on top of the stack');
+    d.ask('Let (name = value, …): ', (s) => {
+      const assign = [];
+      for (const part of s.split(',')) {
+        if (!part.trim()) continue;
+        const m = part.match(/^\s*([A-Za-z_][A-Za-z0-9_']*)\s*:?=\s*(.+?)\s*$/);
+        if (!m) throw new CalcError('Type: name = value, …   (e.g. V = 355, k = 2)');
+        assign.push([m[1], m[2]]);
+      }
+      if (!assign.length) throw new CalcError('Type: name = value, …   (e.g. V = 355, k = 2)');
+      d.calc.letVars(assign);
+    }, { initial: free.map((v) => `${v} = `).join(', ') });
+  });
   bind('s s', 'calc-store', 'store', (d) => d.ask('Store: ', (v) => d.calc.store(v.trim(), false), { complete: varNames(d) }));
   bind('s t', 'calc-store-into', 'store & pop', (d) => d.ask('Store into: ', (v) => d.calc.store(v.trim(), true), { complete: varNames(d) }));
   bind('s r', 'calc-recall', 'recall', (d) => d.ask('Recall: ', (v) => d.calc.recall(v.trim()), { complete: varNames(d) }));

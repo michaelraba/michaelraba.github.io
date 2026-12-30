@@ -713,7 +713,7 @@ html.skeuo[data-palette="true-winter"] .demo-head { color: #9aa3b2; }
 html.skeuo #plot3d { background: linear-gradient(var(--disp-top), var(--disp-bot)); }
 
 /* the card's demo buttons */
-.wel-demos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.wel-demos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 @media (max-width: 420px) { .wel-demos { grid-template-columns: minmax(0, 1fr); } }
 .wel-demo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 9px; cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, #2b2f38); color: #e8eaee; font: inherit; text-align: left; }

@@ -1535,7 +1535,8 @@
         case 'pow':
           if (i === 0) {
             if (isNum(b) && Number.isInteger(b.v) && b.v % 2 === 0) return null;   // even power: ± roots, use the polynomial path
-            R = C('pow', R, C('div', N(1), b));
+            // an exact exponent (1/3, not 0.3333…) for a whole-number power
+            R = C('pow', R, isNum(b) && Number.isInteger(b.v) ? mkFrac(1, b.v) : C('div', N(1), b));
           } else R = C('div', C('ln', R), C('ln', a));
           break;
         case 'sq': return null;
@@ -1841,7 +1842,7 @@
       case 'mod': return `${wrap(a, 2)} % ${wrap(b, 3)}`;
       case 'idiv': return `${wrap(a, 2)} \\ ${wrap(b, 3)}`;
       case 'neg': return isCall(a, 'mul') || isCall(a, 'div') ? `-${str(a)}` : `-${wrap(a, 3)}`;
-      case 'pow': return `${wrap(a, 5)}^${wrap(b, 3)}`;
+      case 'pow': return `${wrap(a, 5)}^${b.k === 'frac' ? `(${str(b)})` : wrap(b, 3)}`;   // x^(1:3), not x^1:3
       case 'fact': return `${wrap(a, 6)}!`;
       default: return `${n.f}(${n.args.map(str).join(', ')})`;
     }
@@ -2244,6 +2245,23 @@
       });
     }
     evalVars() { this.mapTop((t) => simplify(substitute(t, this.vars), this.ctx)); }         // =
+    // s l: give several variables values at once (name = value, …) in the formula on top, without storing them.
+    // If no free variables are left, the result is worked out as a number.
+    letVars(assign) {
+      const env = {};
+      for (const [name, src] of assign) { Calc.checkName(name); env[name] = simplify(parse(src), this.ctx); }
+      const toNum = (r) => {
+        if ([...freeVars(r)].some((v) => !has(CONSTANTS, v))) return r;
+        let x; try { x = numeric(r, {}, this.ctx); } catch (_) { return r; }
+        return typeof x === 'number' && Number.isFinite(x) ? { k: 'num', v: x } : r;
+      };
+      this.mapTop((t) => {
+        const r = simplify(substitute(t, env), this.ctx);
+        // an equation such as  r = (355 / (4 pi))^(1/3): work out each side that has no variables left
+        if (r.k === 'call' && r.f === 'eq') return { ...r, args: r.args.map(toNum) };
+        return toNum(r);
+      });
+    }
     evalNumeric() {                                                                          // N
       const ctx = { ...this.ctx, symbolic: false };
       this.mapTop((t) => simplify(substitute(t, { ...CONSTANTS, ...this.vars }), ctx));
