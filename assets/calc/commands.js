@@ -441,6 +441,24 @@
     d.graph.ymin = d.graph.ymax = null;
     askRange(d, () => d.ui.say('Drag to pan · pinch to zoom · hold to trace · C-g closes'));
   }, { noTrail: true });
+  // g F: a 3-D surface z = f(x, y) of the formula on top of the stack.
+  bind('g F', 'calc-graph-fast-3d', '3-D plot', (d) => {
+    const t = d.calc.top();
+    if (!E.isFormula(t)) throw new CalcError('Put a formula in two variables on the stack first');
+    const vars = d.calc.formulaVars().filter((v) => !(v in E.CONSTANTS) && !(v in d.calc.vars));
+    const [a = 'x', b = 'y'] = vars;
+    d.ask('3-D plot — x, from, to, y, from, to: ', (s) => {
+      const p = s.split(',').map((x) => x.trim());
+      if (p.length < 6) throw new CalcError('Type: x, from, to, y, from, to   (e.g. x, -3, 3, y, -3, 3)');
+      const [xv, x0, x1, yv, y0, y1] = p;
+      const xmin = d.calc.numberFrom(x0), xmax = d.calc.numberFrom(x1), ymin = d.calc.numberFrom(y0), ymax = d.calc.numberFrom(y1);
+      if (!(xmax > xmin) || !(ymax > ymin)) throw new CalcError('Each "to" must be larger than its "from"');
+      const env = { ...d.calc.vars }; delete env[xv]; delete env[yv];
+      const node = t.k === 'call' && t.f === 'eq' ? t.args[1] : t;
+      d.ui.plot3d({ node, label: d.calc.exact(t), xv, xmin, xmax, yv, ymin, ymax, env, calcCtx: d.calc.ctx });
+      d.ui.say('Drag to rotate · pinch to zoom · C-g closes');
+    }, { initial: `${a}, -3, 3, ${b}, -3, 3` });
+  }, { noTrail: true });
   bind('g a', 'calc-graph-add', '+curve', (d) => {
     const v = d.graph.curves.length && d.graph.v ? d.graph.v : plotVar(d, [d.calc.top()]);
     d.graph.curves.push(...curvesFrom(d, v));

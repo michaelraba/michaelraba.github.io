@@ -36,14 +36,16 @@
     },
     toggleTrail() { trailOn = !trailOn; panel = null; },
     showPanel(title, rows) { panel = { title, rows }; trailOn = false; },
-    plot(spec) { plotter.show(spec); },
-    plotOpen() { return plotter.open; },
-    closePlot() { plotter.hide(); },
+    plot(spec) { plotter3d.hide(); plotter.show(spec); },
+    plot3d(spec) { plotter.hide(); plotter3d.show(spec); },
+    plotOpen() { return plotter.open || plotter3d.open; },
+    closePlot() { plotter.hide(); plotter3d.hide(); },
     sharePlot() { plotter.share(); },
     changed() { render(); saveState(); },
   };
   const disp = new Dispatcher(calc, ui);
   const plotter = new window.CalcPlotter($('stack-wrap'), { onClose: () => { plotter.hide(); render(); }, say: (m) => { ui.say(m); render(); } });
+  const plotter3d = new window.CalcPlotter3D($('stack-wrap'), { onClose: () => { plotter3d.hide(); render(); }, say: (m) => { ui.say(m); render(); } });
 
   // ---------- calculator keypad ----------
   // A unit key attaches the unit to the number being typed / on the stack (5 → 5 ft), or types it in a prompt.
@@ -720,15 +722,37 @@
     [7, 'A safety factor of 2.8. The shaft is fine, and you never wrote down a single number.', [],
         'A safety factor of two point eight. The shaft is fine, and you never wrote down a single number.'],
   ];
+  // The third demo: algebraic entry, a 2-D graph, the root finder and a 3-D graph.
+  //   IRR: the rate where  −1000 + 300/(1+r) + 400/(1+r)² + 500/(1+r)³ = 0   (≈ 8.9%)
+  //   then a bond's price over yield and maturity:  P = 100/(1+y)ⁿ + 5·(1 − 1/(1+y)ⁿ)/y
+  const typed = (t) => [...t].map((ch) => (ch === ' ' ? 'SPC' : ch));
+  const IRR_HEAD = 'Return on an investment \u00b7 pay 1000, get 300, 400, 500 \u00b7 then a bond\u2019s price surface';
+  const IRR_EXPR = '<div>' + hx(3, hx(1, '\u22121000' + op('+') + fr('300', '1 + r') + op('+') + fr('400', '(1 + r)\u00b2') + op('+') + fr('500', '(1 + r)\u00b3')) + op('=') + '0') + '</div>' +
+    '<div style="margin-top:6px">' + hx(4, 'P(y, n)' + op('=') + fr('100', '(1 + y)\u207f') + op('+') + '5\u00b7' + fr('1 \u2212 (1 + y)\u207b\u207f', 'y')) + '</div>';
+  const IRR = [
+    [0, 'Now something algebraic. Pay 1000 today, get 300, 400 and 500 back over three years. What\'s the return? It\'s the rate where this equals zero.', [],
+        'Now something algebraic. Pay a thousand today, and get three hundred, four hundred, and five hundred back over three years. What\'s the return? It\'s the rate where this equals zero.'],
+    [1, 'Type it in just like it\'s written. The apostrophe starts algebraic entry, so it stays a formula.', ["'", ...typed('-1000 + 300/(1+r) + 400/(1+r)^2 + 500/(1+r)^3'), 'RET'],
+        'Type it in just like it\'s written. The apostrophe starts algebraic entry, so it stays a formula, not a number.'],
+    [2, 'Graph it: g f, rate from 0 to 30%. It crosses zero a little under 10%.', ['g', 'f', 'C-u', ...typed('r, 0, 0.3'), 'RET'],
+        'Graph it. G, F, rate from zero to thirty percent. You can see it cross zero a little under ten percent.', { compact: true, hold: 1800 }],
+    [3, 'Solve for it: a R finds the root, starting from 10%. 8.9%: the internal rate of return.', ['C-g', 'a', 'R', 'C-u', ...typed('r, 0.1'), 'RET'],
+        'Now solve for it. A, R finds the root, starting from ten percent. Eight point nine percent. That\'s the internal rate of return.'],
+    [4, 'And in 3-D: a bond\'s price over yield and years to maturity (g F). Long bonds swing much harder when rates move.', ["'", ...typed('100/(1+y)^n + 5*(1-1/(1+y)^n)/y'), 'RET', 'g', 'F', 'C-u', ...typed('y, 0.01, 0.1, n, 1, 30'), 'RET'],
+        'And in three dimensions. Here\'s a bond\'s price as a function of yield and years to maturity. Long bonds swing much harder when rates move. That\'s duration, and you can see it.', { compact: true, hold: 2500 }],
+    [5, 'Algebra, a solver and two graphs, all on the same stack.', ['C-g'],
+        'Algebra, a solver, and two graphs, all on the same stack.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
     stress: { head: STRESS_HEAD, expr: STRESS_EXPR, steps: STRESS, dir: 'stress/' },
+    irr: { head: IRR_HEAD, expr: IRR_EXPR, steps: IRR, dir: 'irr/' },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
   const VOICES = ['michael'];
-  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap' };
+  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap', "'": "' alg" };
   let demoPanel = null, demoStop = false;
   function demoShow(on, demo) {
     if (on && !demoPanel) {
@@ -789,10 +813,11 @@
     };
     let n = 0;
     const voice = VOICES[Math.floor(Math.random() * VOICES.length)];
-    for (const [step, line, keys] of demo.steps) {
+    for (const [step, line, keys, , opt = {}] of demo.steps) {
       n++;
       if (demoStop) break;
       demoHighlight(step);
+      demoPanel.classList.toggle('compact', !!opt.compact);
       sub().textContent = line;
       const clip = await playClip(n, voice, demo.dir);   // the first play happens inside the tap
       const t0 = performance.now();
@@ -803,38 +828,56 @@
         const at = D * (keys.length === 1 ? 0.6 : 0.3 + 0.6 * i / (keys.length - 1));
         const dt = at - (performance.now() - t0);
         if (dt > 0) await wait(dt);
-        await press(keys[i], 80);
+        await press(keys[i], keys.length > 12 ? 35 : 80);
       }
       if (clip.duration > 0) await clip.ended; else { const left = D - (performance.now() - t0); if (left > 0) await wait(left); }
-      await wait(220);
+      await wait(220 + (opt.hold || 0));
     }
     try { narrator.pause(); } catch (_) { /* ignore */ }
     window.removeEventListener('keydown', stop, true);
     padEl.removeEventListener('pointerdown', stop, true);
     if (!demoStop) await wait(1500);
     demoShow(false);
+    if (demoPanel) demoPanel.classList.remove('compact');
+    if (!demoStop) {
+      try { const done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); done.add(which); localStorage.setItem(DONE_KEY, JSON.stringify([...done])); } catch (_) { /* ignore */ }
+      setTimeout(() => showWelcome(true), 400);
+    }
   }
+  const DONE_KEY = 'calc-demos-done';
+  const demosDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (_) { return new Set(); } };
 
-  function showWelcome() {
+  function showWelcome(again) {
+    if (document.getElementById('welcome')) return;
     const w = document.createElement('div');
     w.id = 'welcome';
     w.setAttribute('role', 'dialog');
-    w.setAttribute('aria-label', 'About this calculator');
+    w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
+    const done = demosDone();
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', '#61afef'], ['stress', 'Shaft stress', 'von Mises', '#98c379'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', '#e5c07b']];
+    const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
+    const btn = ([id, name, sub, color]) => {
+      const seen = done.has(id), hi = again && id === next;
+      return `<button data-act="demo" data-demo="${id}" class="wel-demo${hi ? ' next' : ''}" style="--c:${color}">` +
+        `<b>${seen ? '\u2713 ' : ''}${name}</b><small>${sub}</small></button>`;
+    };
+    const intro = again
+      ? `<div style="font-size:16px;color:#61afef;margin-bottom:8px"><b>${next ? 'Another one?' : 'You\u2019ve seen them all'}</b></div>` +
+        `<p style="margin:0 0 6px">${next ? 'Pick a demo. The highlighted one is new to you.' : 'Watch any of them again, or start calculating.'}</p>`
+      : '<div style="font-size:16px;color:#61afef;margin-bottom:8px"><b>*Calc*</b> \u2014 an RPN calculator</div>' +
+        '<p style="margin:0 0 8px">This is a stack-based (RPN) calculator. It doesn\u2019t work like a modern calculator: ' +
+        'it\u2019s modeled on <b>Emacs Calc</b>, which in turn is based on the HP-48 calculators (like the <span style="white-space:nowrap">HP-48GX</span>).</p>' +
+        '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
+        'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
+        '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever, even for the delta of a call option:</p>' +
+        '<div class="wel-expr">' + DELTA_EXPR + '</div>';
     w.innerHTML =
       '<div style="max-width:440px;padding:18px 20px;border-radius:12px;background:#2b2f38;color:#d7dae0;font:14px/1.5 ui-monospace,monospace;box-shadow:0 8px 32px #000a">' +
-      '<div style="font-size:16px;color:#61afef;margin-bottom:8px"><b>*Calc*</b> \u2014 an RPN calculator</div>' +
-      '<p style="margin:0 0 8px">This is a stack-based (RPN) calculator. It doesn\u2019t work like a modern calculator: ' +
-      'it\u2019s modeled on <b>Emacs Calc</b>, which in turn is based on the HP-48 calculators (like the <span style="white-space:nowrap">HP-48GX</span>).</p>' +
-      '<p style="margin:0 0 8px">You put numbers on the stack first, then apply operations to them. ' +
-      'For <span style="white-space:nowrap">3 + 4</span>, type <b style="color:#e5c07b;white-space:nowrap">3 ENTER 4 +</b> and the stack shows 7.</p>' +
-      '<p style="margin:0 0 10px">Its power is in manipulating data on the stack. It\u2019s meant for hackers. No parentheses needed, ever, even for the delta of a call option:</p>' +
-      '<div class="wel-expr">' + DELTA_EXPR + '</div>' +
-      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
-      '<button data-act="demo" data-demo="delta" style="flex:1 1 40%;padding:10px;border:0;border-radius:8px;background:#61afef;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me: call delta</button>' +
-      '<button data-act="demo" data-demo="stress" style="flex:1 1 40%;padding:10px;border:0;border-radius:8px;background:#98c379;color:#1e2127;font:inherit;font-weight:bold;cursor:pointer">Show me: shaft stress</button>' +
-      '<button data-act="close" style="flex:1 1 100%;padding:10px;border:1px solid #4b5263;border-radius:8px;background:none;color:#d7dae0;font:inherit;cursor:pointer">Got it</button>' +
-      '</div></div>';
+      intro +
+      '<div class="wel-demos">' + LIST.map(btn).join('') + '</div>' +
+      `<button data-act="close" class="wel-close">${again ? 'Done' : 'Got it'}</button>` +
+      '</div>';
     const close = () => {
       w.remove();
       window.removeEventListener('keydown', onKey, true);

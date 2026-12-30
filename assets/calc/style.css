@@ -705,3 +705,29 @@ html.skeuo .demo-sub { font-size: 12px; }
 .demo-head { font: 11px/1.3 var(--mono); color: var(--fg-dim); margin-bottom: 4px; }
 html.skeuo .demo-head { font-family: "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; color: #6a7078; }
 html.skeuo[data-palette="true-winter"] .demo-head { color: #9aa3b2; }
+
+/* 3-D plot (g F): same frame as the 2-D plot */
+#plot3d { position: absolute; inset: 0; background: var(--bg-alt); display: flex; flex-direction: column; z-index: 2; }
+#plot3d[hidden] { display: none; }
+#plot3d canvas { display: block; flex: 1; touch-action: none; cursor: grab; }
+html.skeuo #plot3d { background: linear-gradient(var(--disp-top), var(--disp-bot)); }
+
+/* the card's demo buttons */
+.wel-demos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+@media (max-width: 420px) { .wel-demos { grid-template-columns: minmax(0, 1fr); } }
+.wel-demo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 9px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, #2b2f38); color: #e8eaee; font: inherit; text-align: left; }
+.wel-demo b { color: var(--c); font-weight: 700; }
+.wel-demo small { color: #9aa3b2; font-size: 12px; }
+.wel-demo.next { background: var(--c); color: #1e2127; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 40%, transparent), 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); animation: wel-pulse 1.6s ease-in-out infinite; }
+.wel-demo.next b, .wel-demo.next small { color: #1e2127; }
+@keyframes wel-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent), 0 0 26px color-mix(in srgb, var(--c) 55%, transparent); } }
+.wel-close { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid #4b5263; border-radius: 8px; background: none; color: #d7dae0; font: inherit; cursor: pointer; }
+/* while a graph is on screen the demo panel tucks to the bottom, subtitles only */
+#demo-panel.compact { top: auto; bottom: 8px; }
+#demo-panel.compact .demo-head, #demo-panel.compact .demo-expr { display: none; }
+/* leave room for the corner switches on the plot headers */
+#plot .plot-head, #plot3d .plot-head { padding-right: 132px; }
+#demo-panel.compact { padding: 5px 10px; background: color-mix(in srgb, var(--bg-alt) 80%, transparent); }
+html.skeuo #demo-panel.compact { background: rgba(255,255,255,.72); }
+#demo-panel.compact .demo-sub { min-height: 0; margin-top: 0; font-size: 11.5px; }

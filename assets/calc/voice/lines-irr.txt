@@ -1,0 +1,6 @@
+Now something algebraic. Pay a thousand today, and get three hundred, four hundred, and five hundred back over three years. What's the return? It's the rate where this equals zero.
+Type it in just like it's written. The apostrophe starts algebraic entry, so it stays a formula, not a number.
+Graph it. G, F, rate from zero to thirty percent. You can see it cross zero a little under ten percent.
+Now solve for it. A, R finds the root, starting from ten percent. Eight point nine percent. That's the internal rate of return.
+And in three dimensions. Here's a bond's price as a function of yield and years to maturity. Long bonds swing much harder when rates move. That's duration, and you can see it.
+Algebra, a solver, and two graphs, all on the same stack.
