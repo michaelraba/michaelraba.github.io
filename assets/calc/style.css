@@ -278,39 +278,40 @@ html.skeuo[data-palette="true-winter"] {
 }
 
 /* ---------- the switch: an iOS 6 / Aqua toggle ---------- */
-#skin-switch {
+#skin-switch { right: 10px; }
+.toggle {
   position: absolute; top: 8px; right: 10px; z-index: 5;
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
-#skin-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-#skin-switch .track {
+.toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle .track {
   position: relative; width: 44px; height: 20px; border-radius: 10px; overflow: hidden;
   background: linear-gradient(#bdbfc2, #eceef0);
   box-shadow: inset 0 1px 2px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.3);
 }
-#skin-switch .track::before, #skin-switch .track::after {
+.toggle .track::before, .toggle .track::after {
   position: absolute; top: 0; height: 100%; display: flex; align-items: center; justify-content: center;
   font: 700 8.5px/1 "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; letter-spacing: .04em;
   transition: transform .18s ease;
 }
-#skin-switch .track::before {
+.toggle .track::before {
   content: "ON"; left: 0; width: 28px; padding-right: 6px; color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.3);
   background: linear-gradient(var(--acc-lo, #3f6fbf), var(--acc-hi, #7fa9e6));
   box-shadow: inset 0 1px 2px rgba(0,0,0,.35);
   transform: translateX(-28px);
 }
-#skin-switch .track::after { content: "OFF"; right: 0; width: 26px; color: #6d7076; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
-#skin-switch .knob {
+.toggle .track::after { content: "OFF"; right: 0; width: 26px; color: #6d7076; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.toggle .knob {
   position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%;
   background: radial-gradient(circle at 50% 30%, #ffffff, #ececec 45%, #cdcdcd 100%);
   box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 1px 0 #fff;
   transition: transform .18s ease;
 }
-#skin-switch input:checked + .track::before { transform: translateX(0); }
-#skin-switch input:checked + .track::after { transform: translateX(24px); }
-#skin-switch input:checked + .track .knob { transform: translateX(24px); }
-#skin-switch input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
+.toggle input:checked + .track::before { transform: translateX(0); }
+.toggle input:checked + .track::after { transform: translateX(24px); }
+.toggle input:checked + .track .knob { transform: translateX(24px); }
+.toggle input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* palette dot: a little enamel jewel in a metal rim; only in the aluminum skin */
 #palette-dot {
@@ -731,3 +732,30 @@ html.skeuo #plot3d { background: linear-gradient(var(--disp-top), var(--disp-bot
 #demo-panel.compact { padding: 5px 10px; background: color-mix(in srgb, var(--bg-alt) 80%, transparent); }
 html.skeuo #demo-panel.compact { background: rgba(255,255,255,.72); }
 #demo-panel.compact .demo-sub { min-height: 0; margin-top: 0; font-size: 11.5px; }
+
+/* 2-D pretty-print switch, left of the switch-sound key */
+#pretty-switch { right: 92px; }
+html.skeuo #pretty-switch { right: 116px; }
+.toggle .tlabel { font: 700 9px/1 "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; letter-spacing: .05em; color: var(--fg-dim); }
+html.skeuo .toggle .tlabel { color: var(--disp-dim); }
+
+/* (i): an engraved metal button */
+#info-btn {
+  position: absolute; top: 8px; right: 166px; z-index: 5;
+  width: 20px; height: 20px; padding: 0; border-radius: 50%; cursor: pointer;
+  font: italic 700 12px/18px Georgia, "Times New Roman", serif; color: #4a4f57; text-align: center;
+  border: 1px solid rgba(0,0,0,.3);
+  background: radial-gradient(circle at 50% 30%, #ffffff, #e9ebed 50%, #c9ccd0);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.3);
+  text-shadow: 0 1px 0 rgba(255,255,255,.8); touch-action: manipulation;
+}
+html.skeuo #info-btn { right: 190px; }
+#info-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+
+/* stack rows typeset by KaTeX */
+.row.tex { padding: 5px 4px; align-items: center; }
+.row.tex .val { font-weight: 400; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; white-space: nowrap; padding: 2px 0; }
+.row.tex .katex { font-size: 1.12em; }
+.row.tex:last-child .katex { font-size: 1.25em; }
+#demo-caption { max-width: calc(100% - 220px); }
+#plot .plot-head, #plot3d .plot-head { padding-right: 216px; }

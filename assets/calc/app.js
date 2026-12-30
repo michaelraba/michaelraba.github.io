@@ -256,6 +256,7 @@
   // ---------- rendering ----------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  let prettyHTML = () => null;   // set up with the 2-D switch below
   function renderStack() {
     const s = calc.stack;
     const big = calc.mode.lang === 'big';
@@ -264,8 +265,9 @@
     s.forEach((v, i) => {
       const level = s.length - i;
       const mat = typeof v === 'object' && v.k === 'vec' && v.items.length && v.items.every((r) => r.k === 'vec') && calc.mode.lang !== 'latex';
-      const val = big || mat ? calc.html(v) : esc(calc.format(v));
-      html.push(`<div class="row${big ? ' big' : ''}${mat ? ' matrow' : ''}" data-level="${level}"><span class="lvl">${level}:</span><span class="val">${val}</span></div>`);
+      const tex = prettyHTML(v);
+      const val = tex != null ? tex : big || mat ? calc.html(v) : esc(calc.format(v));
+      html.push(`<div class="row${big ? ' big' : ''}${mat && tex == null ? ' matrow' : ''}${tex != null ? ' tex' : ''}" data-level="${level}"><span class="lvl">${level}:</span><span class="val">${val}</span></div>`);
     });
     stackEl.innerHTML = html.join('');
     // Shrink a wide matrix to fit the screen (down to about half size, then it scrolls).
@@ -541,7 +543,7 @@
   try { skeuo = localStorage.getItem(SKIN_KEY) !== 'flat'; } catch (_) { /* ignore */ }
   applySkin(skeuo);
   const sw = document.createElement('label');
-  sw.id = 'skin-switch';
+  sw.id = 'skin-switch'; sw.className = 'toggle';
   sw.title = 'Aluminum';
   sw.innerHTML = '<input type="checkbox" aria-label="Aluminum look"><span class="track"><span class="knob"></span></span>';
   const swInput = sw.querySelector('input');
@@ -597,6 +599,55 @@
   });
   showSound();
   document.getElementById('stack-wrap').appendChild(sk);
+
+  // ---------- 2-D pretty print: the stack typeset by KaTeX ----------
+  // KaTeX (assets/calc/katex) loads the first time the switch is turned on.
+  const PRETTY_KEY = 'calc-pretty';
+  let pretty = false, katexState = 'none';   // none | loading | ready | failed
+  try { pretty = localStorage.getItem(PRETTY_KEY) === 'on'; } catch (_) { /* ignore */ }
+  function loadKatex() {
+    if (katexState !== 'none') return;
+    katexState = 'loading';
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'katex/katex.min.css';
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = 'katex/katex.min.js';
+    js.onload = () => { katexState = 'ready'; render(); };
+    js.onerror = () => { katexState = 'failed'; ui.say('2-D display: couldn’t load KaTeX'); render(); };
+    document.head.appendChild(js);
+  }
+  const ps = document.createElement('label');
+  ps.id = 'pretty-switch'; ps.className = 'toggle';
+  ps.title = '2-D pretty print';
+  ps.innerHTML = '<span class="tlabel">2D</span><input type="checkbox" aria-label="2-D pretty print"><span class="track"><span class="knob"></span></span>';
+  const psInput = ps.querySelector('input');
+  psInput.checked = pretty;
+  psInput.addEventListener('change', () => {
+    haptic();
+    pretty = psInput.checked;
+    try { localStorage.setItem(PRETTY_KEY, pretty ? 'on' : 'off'); } catch (_) { /* ignore */ }
+    if (pretty) loadKatex();
+    ui.say(pretty ? '2-D pretty print on' : '2-D pretty print off'); render();
+    psInput.blur();
+  });
+  ps.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  document.getElementById('stack-wrap').appendChild(ps);
+  if (pretty) loadKatex();
+  // One stack entry typeset, or null to fall back to the normal display.
+  prettyHTML = (v) => {
+    if (!pretty || katexState !== 'ready' || !window.katex) return null;
+    try { return window.katex.renderToString(calc.tex(v), { throwOnError: false, displayMode: false, output: 'html' }); }
+    catch (_) { return null; }
+  };
+
+  // ---------- (i): what this is, and the demos ----------
+  const info = document.createElement('button');
+  info.id = 'info-btn'; info.type = 'button'; info.setAttribute('aria-label', 'About this calculator');
+  info.title = 'About · demos'; info.textContent = 'i';
+  info.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  info.addEventListener('click', () => { haptic(); info.blur(); showWelcome(); });
+  document.getElementById('stack-wrap').appendChild(info);
   // Press on the way down, release on the way up, like a real switch.
   let soundKey = null;
   padEl.addEventListener('pointerdown', (ev) => {

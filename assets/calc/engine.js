@@ -2475,6 +2475,7 @@
       const fmtNum = numFormatter(this.mode);
       return isFormula(x) ? formulaToHTML(x, fmtNum) : formulaToHTML(N(x), fmtNum);
     }
+    tex(x) { return format(x, { ...this.mode, lang: 'latex' }); }   // for the 2-D pretty display
     exact(x) { return isFormula(x) ? formulaToString(x, String) : String(x); }
     modeString() {
       const m = this.mode;
