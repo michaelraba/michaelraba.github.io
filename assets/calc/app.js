@@ -178,7 +178,7 @@
       [k('Norm', 'd n', { c: 'fn' }), k('Fix', 'd f', { c: 'fn' }), k('Sci', 'd s', { c: 'fn' }), k('Eng', 'd e', { c: 'fn' }),
        k('1,000', 'd g', { c: 'fn' })],
       [k('Normal', 'd N', { c: 'fn' }), k('Big', 'd B', { c: 'fn' }), k('LaTeX', 'd L', { c: 'fn' }),
-       k('precision', 'p', { c: 'fn' }), { l: 'reset', cmd: 'calc-reset', c: 'danger' }],
+       k('precision', 'M-p', { c: 'fn' }), { l: 'reset', cmd: 'calc-reset', c: 'danger' }],
       [k('Frac', 'm f', { c: 'fn' }), k('Polar', 'm p', { c: 'fn' }), k('→ frac', 'c F', { c: 'op' }), k('→ float', 'c f', { c: 'op' }),
        k('clean', 'c c', { c: 'op' })],
       [k('Dec', 'd 0', { c: 'fn' }), k('Hex', 'd 6', { c: 'fn' }), k('Bin', 'd 2', { c: 'fn' }), k('Oct', 'd 8', { c: 'fn' }),

@@ -126,10 +126,10 @@
     };
     return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(text.trim()) : fallback()), fallback);
   };
-  // Vim-style too: y y copies, y p pastes (plain p is Calc's precision command).
+  // Vim-style too: y y copies, p pastes (precision moved to M-p; P is still π; while typing a number, p is still ±).
   prefix('y', 'yank…');
   bind('y y', 'calc-vim-yank-line', 'copy', (d) => copyTop(d));
-  bind('y p', 'calc-vim-put', 'paste', (d) => pasteClip(d));
+  bind('p', 'calc-vim-put', 'paste', (d) => pasteClip(d));
   bind('M-w', 'calc-copy-as-kill', 'copy', (d) => {
     const t = d.calc.top();
     d.killRing.push(t);
@@ -152,7 +152,7 @@
   bind('?', 'calc-help', 'help', (d) => say(d,
     'Prefixes: a algebra · d display · m modes · s store · r recall · f functions · k combinatorics · c convert · t trail. ' +
     "' formula · = eval · N numeric · U undo · C-u n arg · M-x command"), { noTrail: true });
-  bind('p', 'calc-precision', 'prec', (d, n) => {
+  bind('M-p', 'calc-precision', 'prec', (d, n) => {   // precision (Emacs Calc has it on p; here p pastes)
     const set = (v) => { const p = parseInt(v, 10); if (!(p >= 1 && p <= 17)) throw new CalcError('Precision must be 1–17'); d.calc.mode.prec = p; d.calc.mode.fmt = 'norm'; };
     if (n != null) set(n); else d.ask('Precision: ', set, { initial: String(d.calc.mode.prec) });
   });
