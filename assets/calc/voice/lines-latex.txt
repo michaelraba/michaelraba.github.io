@@ -3,6 +3,6 @@ The clipboard holds the LaTeX for an annuity. C dollars a year, for n years, at 
 Enter keeps a copy. Then S, L. A hundred a year, five percent, ten years. It's worth seven seventy-two today.
 Swap the formula back up, and differentiate with respect to r. That's how the value moves when rates move.
 Numbers for that, the same way. Minus thirty-seven fifty. So a one percent rise in rates costs about thirty-seven dollars and fifty cents.
-Swap the derivative up. D, L switches to LaTeX, and Y, Y copies it. It's ready to paste right into the paper.
+Swap the derivative up, and D, L for LaTeX. Now flip the 2 D switch off. Under the typesetting, it really is LaTeX source. Y, Y copies it, ready to paste into the paper. And 2 D back on.
 Matrices work too. Paste a b-matrix, then V, D for the determinant. Five.
 LaTeX in, R P N in the middle, and LaTeX out. No retyping, and no typos.

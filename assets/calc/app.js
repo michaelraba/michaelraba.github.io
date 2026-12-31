@@ -1103,8 +1103,9 @@
         'Swap the formula back up, and differentiate with respect to r. That\'s how the value moves when rates move.', { hold: 700 }],
     [3, 'Numbers for it, the same way: \u22123750. So a 1% rise in rates costs about $37.50.', ['RET', 's', 'l', 'C-u', ...typed('C = 100, r = 0.05, n = 10'), 'RET'],
         'Numbers for that, the same way. Minus thirty-seven fifty. So a one percent rise in rates costs about thirty-seven dollars and fifty cents.', { hold: 600 }],
-    [4, 'Swap the derivative up, d L for LaTeX, and y y copies it. Ready to paste into the paper.', ['TAB', 'd', 'L', 'y', 'y', 'd', 'N'],
-        'Swap the derivative up. D, L switches to LaTeX, and Y, Y copies it. It\'s ready to paste right into the paper.', { hold: 1400 }],
+    [4, 'Swap the derivative up and d L for LaTeX. Flip 2D off: under the typesetting it really is LaTeX. y y copies it, ready for the paper; 2D back on.',
+        ['TAB', 'd', 'L', '2D-off', 'y', 'y', '2D-on', 'd', 'N'],
+        'Swap the derivative up, and D, L for LaTeX. Now flip the 2 D switch off. Under the typesetting, it really is LaTeX source. Y, Y copies it, ready to paste into the paper. And 2 D back on.', { hold: 1400 }],
     [5, 'Matrices too: paste a bmatrix, then v D. The determinant is 5.', ['p', 'v', 'D'],
         'Matrices work too. Paste a b-matrix, then V, D for the determinant. Five.', { clip: TEX_M, hold: 900 }],
     [0, 'LaTeX in, RPN in the middle, LaTeX out. No retyping, and no typos.', [],
@@ -1438,7 +1439,8 @@
     if (kbdOn) { ui.showKeyboard(false); render(); }
     const prevSym = calc.mode.symbolic;
     calc.mode.symbolic = !!demo.symbolic;
-    const prevLang = calc.mode.lang;
+    const prevLang = calc.mode.lang, prev2D = psInput.checked;
+    if (demo.steps.some(([, , ks]) => ks.includes('2D-off')) && !psInput.checked) psInput.click();   // start typeset, so the flip shows
     if (demo.clipbar) demoClip = '';   // symbolic demos keep π and roots exact; numeric ones always give numbers
     demoShow(true, demo);
     const sub = () => demoPanel.querySelector('.demo-sub');
@@ -1455,6 +1457,10 @@
           input.dispatchEvent(new Event('input'));
         }
       } else if (k === '?') openHelp();
+      else if (k === '2D-off' || k === '2D-on') {   // the demo flips the 2D switch (and you see it move)
+        if (psInput.checked !== (k === '2D-on')) psInput.click();
+        ps.classList.remove('flip'); void ps.offsetWidth; ps.classList.add('flip');
+      }
       else disp.feed(k);
       await sleep(hold);
       if (KS && KS.profile !== 'off') KS.release();
@@ -1491,7 +1497,9 @@
       await whilePaused();
     }
     try { narrator.pause(); } catch (_) { /* ignore */ }
-    calc.mode.symbolic = prevSym; calc.mode.lang = prevLang; demoClip = null; render();
+    calc.mode.symbolic = prevSym; calc.mode.lang = prevLang; demoClip = null;
+    if (psInput.checked !== prev2D) psInput.click();   // your 2D setting, as it was
+    render();
     window.removeEventListener('keydown', onKey, true);
     padEl.removeEventListener('pointerdown', onTap, true);
     stackEl.removeEventListener('pointerdown', onTap, true);
