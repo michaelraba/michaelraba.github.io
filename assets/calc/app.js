@@ -1468,6 +1468,8 @@
     if (pal === 'true-winter') return 'true-winter';
     return ['soft-summer', 'true-summer', 'light-summer'][welTurn++ % 3];
   }
+  const DEMO_LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)'], ['birthday', 'Birthday paradox', 'and hash collisions', 'var(--d4)'], ['gamma', 'Gamma & beta', 'n-balls, an A/B test, the ? key', 'var(--d5)']];
+
   function showWelcome(again) {
     if (document.getElementById('welcome')) return;
     const w = document.createElement('div');
@@ -1476,7 +1478,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)'], ['birthday', 'Birthday paradox', 'and hash collisions', 'var(--d4)'], ['gamma', 'Gamma & beta', 'n-balls, an A/B test, the ? key', 'var(--d5)']];
+    const LIST = DEMO_LIST;
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;
@@ -1576,7 +1578,39 @@
   const VER_KEY = 'calc-seen-version';
   let seenVersion = null;
   try { seenVersion = localStorage.getItem(VER_KEY); localStorage.setItem(VER_KEY, window.CALC_VERSION || ''); } catch (_) { /* ignore */ }
-  if (!seenWelcome || (window.CALC_VERSION && seenVersion !== window.CALC_VERSION)) showWelcome();
+  // A link straight to one demo: …/assets/calc/?demo=json (or #demo=json). Browsers only allow sound
+  // after a tap, so it opens on a small card with one Play button instead of the full welcome card.
+  const linkedDemo = (() => {
+    try {
+      const q = new URLSearchParams(location.search).get('demo') || (/demo=([\w-]+)/.exec(location.hash) || [])[1];
+      return q && DEMOS[q] ? q : null;
+    } catch (_) { return null; }
+  })();
+  function showDemoStart(id) {
+    const [, name, sub, color] = DEMO_LIST.find(([d]) => d === id) || [id, id, '', 'var(--d1)'];
+    const w = document.createElement('div');
+    w.id = 'welcome';
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', `Demo: ${name}`);
+    w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
+    w.innerHTML = `<div class="wel-box" data-theme="${welTheme()}"><div class="wel-scroll">` +
+      '<div class="wel-title"><b>*Calc*</b> \u2014 a teaching RPN calculator</div>' +
+      `<p style="margin:0 0 10px">A narrated walkthrough: every key is pressed for you, in time with the voice. Sound on.</p>` +
+      `<button data-act="play" class="wel-demo next" style="--c:${color};width:100%"><b>\u25b6 ${esc(name)}</b><small>${esc(sub)}</small></button>` +
+      '<button data-act="all" class="wel-close">See all the demos</button>' +
+      '<button data-act="close" class="wel-close">Just the calculator</button></div></div>';
+    const close = () => { w.remove(); window.removeEventListener('keydown', onKey, true); try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) { /* ignore */ } };
+    const onKey = (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopImmediatePropagation(); close(); runDemo(id); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); close(); }
+    };
+    w.querySelector('[data-act="play"]').addEventListener('click', () => { close(); runDemo(id); });
+    w.querySelector('[data-act="all"]').addEventListener('click', () => { close(); showWelcome(); });
+    w.querySelector('[data-act="close"]').addEventListener('click', close);
+    window.addEventListener('keydown', onKey, true);
+    document.body.appendChild(w);
+  }
+  if (linkedDemo) showDemoStart(linkedDemo);
+  else if (!seenWelcome || (window.CALC_VERSION && seenVersion !== window.CALC_VERSION)) showWelcome();
 
   // ---------- key-grabbing extensions (Vimium etc.) ----------
   // Vimium uses digits and letters for its own commands, so the calculator never
