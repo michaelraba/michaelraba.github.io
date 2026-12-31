@@ -1026,6 +1026,26 @@
     [0, 'JSON in, math on the stack, JSON out.', [],
         'JSON in, math on the stack, and JSON out.'],
   ];
+  // Units: a 50 GB download over 300 Mbit/s (bytes vs bits), why the computer says 46.6, and what fits in a night.
+  const DL_HEAD = 'How long will this download take? \u00b7 50 GB at 300 Mbit/s \u00b7 units do the bits-and-bytes for you';
+  const DL_EXPR = '<div>' + hx(1, '50 GB') + op('\u00f7') + hx(2, '300 Mbit/s') + op('=') + hx(3, '? min') + '</div>' +
+    '<div style="margin-top:6px">' + hx(4, '50 GB' + op('=') + '? GiB') + op('') + hx(5, '8 hr \u00d7 300 Mbit/s' + op('=') + '? GB') + '</div>';
+  const DL = [
+    [0, 'A 50 GB download on 300 Mbit/s internet. How long? Bits versus bytes is where everyone slips, so let the units handle it.', [],
+        'Here\'s one everybody runs into. A fifty gigabyte download, on three hundred megabit internet. How long will it take? Bits versus bytes is where everyone slips, so let\'s let the units handle it.'],
+    [1, 'The size: 50 ENTER \'GB \u00d7. A number with its unit. ENTER keeps a copy for later.', ks("50 RET 'GB RET * RET"),
+        'The size. Fifty, enter, then G B, and times. That\'s a number with its unit. Enter keeps a copy for later.'],
+    [2, 'The speed: 300 \'Mbps \u00d7, then divide. Gigabytes over megabits per second.', ks("300 RET 'Mbps RET * /"),
+        'The speed. Three hundred, M B P S, times, and then divide. Gigabytes over megabits per second.', { hold: 500 }],
+    [3, 'u c min converts it: 22.2 minutes. The factor of 8, bytes to bits, is done for you.', ['u', 'c', 'C-u', 'm', 'i', 'n', 'RET'],
+        'U, C converts it to minutes. Twenty-two minutes. The factor of eight, from bytes to bits, is done for you.', { hold: 800 }],
+    [4, 'Swap the copy up, u c GiB: 46.6. That\'s why your computer says 46.6 GB: it counts in binary gibibytes.', ['TAB', 'u', 'c', 'C-u', 'G', 'i', 'B', 'RET'],
+        'Swap the copy up, and convert it to G I B. Forty-six point six. That\'s why your computer calls it forty-six point six. It counts in binary gibibytes.', { hold: 800 }],
+    [5, 'And overnight? 8 \'hr \u00d7, 300 \'Mbps \u00d7, \u00d7, u c GB: 1080 GB in a night.', [...ks("8 RET 'hr RET * 300 RET 'Mbps RET * *"), 'u', 'c', 'C-u', 'G', 'B', 'RET'],
+        'And what fits in one night? Eight hours, times three hundred megabits per second, and convert to gigabytes. Over a thousand gigabytes, while you sleep.', { hold: 900 }],
+    [0, 'Units on the stack: no more dividing by eight in your head.', [],
+        'Units live right on the stack. No more dividing by eight in your head.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
@@ -1036,6 +1056,7 @@
     pme: { head: PME_HEAD, expr: PME_EXPR, steps: PME, dir: 'pme/', symbolic: true },
     latex: { head: TEX_HEAD, expr: TEX_EXPR, steps: TEX, dir: 'latex/', symbolic: true, clipbar: true },
     json: { head: JSN_HEAD, expr: JSN_EXPR, steps: JSN, dir: 'json/', clipbar: true },
+    download: { head: DL_HEAD, expr: DL_EXPR, steps: DL, dir: 'download/' },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
@@ -1365,7 +1386,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;

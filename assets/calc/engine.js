@@ -1901,7 +1901,7 @@
       case 'eq':  return `${L(a)} = ${L(b)}`;
       case 'add': return `${wrap(a, 1)} + ${wrap(b, 1)}`;
       case 'sub': return `${wrap(a, 1)} - ${wrap(b, 2)}`;
-      case 'mul': { const A = wrap(a, 2), B = wrap(b, 2); return /^[\d.\-]/.test(B) ? `${A} \\cdot ${B}` : `${A} ${B}`; }
+      case 'mul': { const A = wrap(a, 2), B = wrap(b, 2); return /^[\d.\-]/.test(B) ? `${A} \\cdot ${B}` : B.startsWith('\\mathrm') ? `${A}\\,${B}` : `${A} ${B}`; }   // 1080\,GB: units get a thin space
       case 'div': return `\\frac{${L(a)}}{${L(b)}}`;
       case 'mod': return `${wrap(a, 2)} \\bmod ${wrap(b, 3)}`;
       case 'idiv': return `\\left\\lfloor \\frac{${L(a)}}{${L(b)}} \\right\\rfloor`;

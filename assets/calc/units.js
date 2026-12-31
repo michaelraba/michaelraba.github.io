@@ -14,9 +14,9 @@
   const toNode = (x) => (isFormula(x) ? x : N(x));
   const fromNode = (n) => (n.k === 'num' ? n.v : n);
 
-  // dimension exponents: [m, kg, s, A, K, mol, cd]
-  const BASE = ['m', 'kg', 's', 'A', 'K', 'mol', 'cd'];
-  const D = (m = 0, kg = 0, s = 0, A = 0, K = 0, mol = 0, cd = 0) => [m, kg, s, A, K, mol, cd];
+  // dimension exponents: [m, kg, s, A, K, mol, cd, bit] (information gets its own dimension, so B and bit convert)
+  const BASE = ['m', 'kg', 's', 'A', 'K', 'mol', 'cd', 'bit'];
+  const D = (m = 0, kg = 0, s = 0, A = 0, K = 0, mol = 0, cd = 0, bit = 0) => [m, kg, s, A, K, mol, cd, bit];
   const NONE = D();
 
   const lbf = 4.4482216152605, lb = 0.45359237, ft = 0.3048, inch = 0.0254, gal = 3.785411784e-3, mi = 1609.344;
@@ -84,6 +84,12 @@
       rad: [1, NONE, 'radian'], deg: [Math.PI / 180, NONE, 'degree'], arcmin: [Math.PI / 10800, NONE, 'arc minute'],
       arcsec: [Math.PI / 648000, NONE, 'arc second'], grad: [Math.PI / 200, NONE, 'grad'], rev: [2 * Math.PI, NONE, 'revolution'],
       rpm: [2 * Math.PI / 60, D(0, 0, -1), 'revolutions per minute'],
+    },
+    Information: {   // decimal prefixes (kB = 1000 B, Mbit, Gbps); the binary ones are their own units
+      bit: [1, D(0, 0, 0, 0, 0, 0, 0, 1), 'bit', true], B: [8, D(0, 0, 0, 0, 0, 0, 0, 1), 'byte (8 bits)', true],
+      KiB: [8 * 1024, D(0, 0, 0, 0, 0, 0, 0, 1), 'kibibyte (1024 B)'], MiB: [8 * 1024 ** 2, D(0, 0, 0, 0, 0, 0, 0, 1), 'mebibyte'],
+      GiB: [8 * 1024 ** 3, D(0, 0, 0, 0, 0, 0, 0, 1), 'gibibyte'], TiB: [8 * 1024 ** 4, D(0, 0, 0, 0, 0, 0, 0, 1), 'tebibyte'],
+      bps: [1, D(0, 0, -1, 0, 0, 0, 0, 1), 'bit per second', true],
     },
     Other: {
       mol: [1, D(0, 0, 0, 0, 0, 1), 'mole', true], cd: [1, D(0, 0, 0, 0, 0, 0, 1), 'candela', true],
@@ -184,7 +190,8 @@
     let target;
     if (/^(si|base)$/i.test(t)) target = null;
     else {
-      const tn = E.parse(t);
+      // a bare unit name is the unit, even when it's also a function's name (min, the minute)
+      const tn = /^[A-Za-z\u00b5]+$/.test(t) && isUnit(t, calc) ? V(t) : E.parse(t);
       const ta = analyze(tn, calc);
       if (!ta.units.length) throw new CalcError(`"${t}" isn't a unit I know — u v lists them`);
       target = { node: unitsNode(ta.units), m: measure(ta.units, calc), k: ta.coef };

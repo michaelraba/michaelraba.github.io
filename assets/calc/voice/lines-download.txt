@@ -1,0 +1,7 @@
+Here's one everybody runs into. A fifty gigabyte download, on three hundred megabit internet. How long will it take? Bits versus bytes is where everyone slips, so let's let the units handle it.
+The size. Fifty, enter, then G B, and times. That's a number with its unit. Enter keeps a copy for later.
+The speed. Three hundred, M B P S, times, and then divide. Gigabytes over megabits per second.
+U, C converts it to minutes. Twenty-two minutes. The factor of eight, from bytes to bits, is done for you.
+Swap the copy up, and convert it to G I B. Forty-six point six. That's why your computer calls it forty-six point six. It counts in binary gibibytes.
+And what fits in one night? Eight hours, times three hundred megabits per second, and convert to gigabytes. Over a thousand gigabytes, while you sleep.
+Units live right on the stack. No more dividing by eight in your head.
