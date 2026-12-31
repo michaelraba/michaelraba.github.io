@@ -908,3 +908,12 @@ html:not(.skeuo) .hp-card, html.skeuo[data-palette="true-winter"] .hp-card { bac
 .hp-type { color: #1d2026; background: #f1f3f6; border: 1px dashed #9aa3b0; font-weight: 500 !important; }
 .hp-ui   { color: #2f3339; background: linear-gradient(#ffffff, #d9dde1); border: 1px solid rgba(0,0,0,.3); font-family: "Lucida Grande", "Helvetica Neue", sans-serif !important; font-size: 10px !important; letter-spacing: .06em; }
 #help-panel ~ #trail-btn, #trail-btn, #clear-btn { z-index: 8; }   /* stay usable over the ? panel */
+
+/* the pretend clipboard in the LaTeX demo */
+.demo-clip { display: flex; align-items: center; gap: 8px; margin: 7px auto 0; max-width: 100%; padding: 5px 8px; border-radius: 7px;
+  background: rgba(0,0,0,.05); border: 1px dashed rgba(0,0,0,.22); text-align: left; }
+.demo-clip .dc-tag { flex: none; font: 700 9px/1 "Lucida Grande", "Helvetica Neue", sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.demo-clip code { flex: 1; min-width: 0; font: 11.5px/1.35 ui-monospace, Menlo, monospace; overflow-x: auto; white-space: nowrap; }
+.demo-clip.flash { animation: dc-flash .9s ease-out; }
+@keyframes dc-flash { 0% { background: color-mix(in srgb, var(--acc, #4f7fbf) 30%, transparent); } 100% { background: rgba(0,0,0,.05); } }
+html.skeuo[data-palette="true-winter"] .demo-clip, html:not(.skeuo) .demo-clip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); }

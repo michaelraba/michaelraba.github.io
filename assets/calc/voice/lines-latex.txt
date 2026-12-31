@@ -1,0 +1,8 @@
+Formulas live in papers, written in LaTeX. So let's paste one straight in, work on it with R P N, and copy the result back out as LaTeX.
+The clipboard holds the LaTeX for an annuity. C dollars a year, for n years, at a rate r. P pastes it, and it lands on the stack as a live formula.
+Enter keeps a copy. Then S, L. A hundred a year, five percent, ten years. It's worth seven seventy-two today.
+Swap the formula back up, and differentiate with respect to r. That's how the value moves when rates move.
+Numbers for that, the same way. Minus thirty-seven fifty. So a one percent rise in rates costs about thirty-seven dollars and fifty cents.
+Swap the derivative up. D, L switches to LaTeX, and Y, Y copies it. It's ready to paste right into the paper.
+Matrices work too. Paste a b-matrix, then V, D for the determinant. Five.
+LaTeX in, R P N in the middle, and LaTeX out. No retyping, and no typos.

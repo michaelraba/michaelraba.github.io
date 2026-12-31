@@ -28,8 +28,15 @@
       messageTimer = setTimeout(() => { message = ''; render(); }, isError ? 5000 : 4000);
     },
     help() { openHelp(); },
-    copy(text) { return navigator.clipboard ? navigator.clipboard.writeText(text).catch(() => {}) : Promise.resolve(); },
-    paste() { return navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('no clipboard')); },
+    // During a demo the clipboard is a pretend one shown in the panel, so a demo never touches yours.
+    copy(text) {
+      if (demoClip != null) { demoClip = text; showDemoClip('copied'); return Promise.resolve(); }
+      return navigator.clipboard ? navigator.clipboard.writeText(text).catch(() => {}) : Promise.resolve();
+    },
+    paste() {
+      if (demoClip != null) { showDemoClip('pasted'); return Promise.resolve(demoClip); }
+      return navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('no clipboard'));
+    },
     showKeyboard(on) {
       if (on && !kbdOn) kbdAuto = !!disp.mini;
       if (!on) kbdAuto = false;
@@ -965,6 +972,33 @@
     [0, 'Nonlinear, a finite-speed front, and a weak solution. All symbolic in RPN, numbers only at the end.', [],
         'So, a nonlinear equation, a front that moves at a finite speed, and a solution that only makes sense weakly. All symbolic, and numbers only at the end.'],
   ];
+  // LaTeX in, RPN in the middle, LaTeX out: an annuity's value from a paper, its rate sensitivity back to the paper.
+  //   PV = C/r · (1 − 1/(1+r)ⁿ)   C = 100, r = 5%, n = 10  →  772.17;   ∂PV/∂r → −3749.9
+  const TEX_PV = '\\frac{C}{r}\\left(1 - \\frac{1}{(1+r)^{n}}\\right)';
+  const TEX_M = '\\begin{bmatrix} 2 & 1 \\\\ 1 & 3 \\end{bmatrix}';
+  const TEX_HEAD = 'LaTeX in, LaTeX out \u00b7 an annuity from a paper \u00b7 its rate sensitivity back to the paper';
+  const TEX_EXPR = '<div>' + hx(1, 'PV' + op('=') + fr('C', 'r') + '\u00b7(1 \u2212 ' + fr('1', '(1 + r)\u207f') + ')') + op('') +
+      hx(2, 'C = 100, r = 5%, n = 10') + '</div>' +
+    '<div style="margin-top:6px">' + hx(3, fr('\u2202PV', '\u2202r')) + op('') + hx(4, 'copy as LaTeX') + op('') +
+      hx(5, 'det' + op('') + '[2 1; 1 3]') + '</div>';
+  const TEX = [
+    [0, 'Formulas live in papers, as LaTeX. Paste one in, work on it with RPN, and copy the result back out as LaTeX.', [],
+        'Formulas live in papers, written in LaTeX. So let\'s paste one straight in, work on it with R P N, and copy the result back out as LaTeX.'],
+    [1, 'The clipboard holds the LaTeX for an annuity: C a year for n years at rate r. p pastes it, and it\'s a live formula.', ['p'],
+        'The clipboard holds the LaTeX for an annuity. C dollars a year, for n years, at a rate r. P pastes it, and it lands on the stack as a live formula.', { clip: TEX_PV, hold: 500 }],
+    [2, 'ENTER keeps a copy. Then s l: C = 100, r = 5%, n = 10. Worth 772.17 today.', ['RET', 's', 'l', 'C-u', ...typed('C = 100, r = 0.05, n = 10'), 'RET'],
+        'Enter keeps a copy. Then S, L. A hundred a year, five percent, ten years. It\'s worth seven seventy-two today.', { hold: 600 }],
+    [3, 'Swap the formula back up and differentiate by r: a d r. How the value moves with rates.', ['TAB', 'a', 'd', 'C-u', 'r', 'RET'],
+        'Swap the formula back up, and differentiate with respect to r. That\'s how the value moves when rates move.', { hold: 700 }],
+    [3, 'Numbers for it, the same way: \u22123750. So a 1% rise in rates costs about $37.50.', ['RET', 's', 'l', 'C-u', ...typed('C = 100, r = 0.05, n = 10'), 'RET'],
+        'Numbers for that, the same way. Minus thirty-seven fifty. So a one percent rise in rates costs about thirty-seven dollars and fifty cents.', { hold: 600 }],
+    [4, 'Swap the derivative up, d L for LaTeX, and y y copies it. Ready to paste into the paper.', ['TAB', 'd', 'L', 'y', 'y', 'd', 'N'],
+        'Swap the derivative up. D, L switches to LaTeX, and Y, Y copies it. It\'s ready to paste right into the paper.', { hold: 1400 }],
+    [5, 'Matrices too: paste a bmatrix, then v D. The determinant is 5.', ['p', 'v', 'D'],
+        'Matrices work too. Paste a b-matrix, then V, D for the determinant. Five.', { clip: TEX_M, hold: 900 }],
+    [0, 'LaTeX in, RPN in the middle, LaTeX out. No retyping, and no typos.', [],
+        'LaTeX in, R P N in the middle, and LaTeX out. No retyping, and no typos.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
@@ -973,12 +1007,21 @@
     can: { head: CAN_HEAD, expr: CAN_EXPR, steps: CAN, dir: 'can/', symbolic: true },
     lagrange: { head: LAG_HEAD, expr: LAG_EXPR, steps: LAG, dir: 'lagrange/', symbolic: true },
     pme: { head: PME_HEAD, expr: PME_EXPR, steps: PME, dir: 'pme/', symbolic: true },
+    latex: { head: TEX_HEAD, expr: TEX_EXPR, steps: TEX, dir: 'latex/', symbolic: true, clipbar: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
   const VOICES = ['michael'];
   const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap', "'": "' alg", DEL: 'drop' };
   let demoPanel = null, demoStop = false;
+  let demoClip = null;   // the pretend clipboard (a string) while a demo with clipbar runs
+  function showDemoClip(how) {
+    const box = demoPanel && demoPanel.querySelector('.demo-clip');
+    if (!box) return;
+    box.querySelector('code').textContent = demoClip || '';
+    box.querySelector('.dc-tag').textContent = how ? `clipboard \u00b7 ${how}` : 'clipboard';
+    box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
+  }
   function demoShow(on, demo) {
     if (on && !demoPanel) {
       demoPanel = document.createElement('div');
@@ -993,7 +1036,8 @@
       document.documentElement.classList.toggle('demo-phone', phone);
     }
     if (!on) document.documentElement.classList.remove('demo-phone');
-    if (on && demo) demoPanel.innerHTML = `<div class="demo-head">${demo.head}</div><div class="demo-expr">${demo.expr}</div><div class="demo-sub"></div>`;
+    if (on && demo) demoPanel.innerHTML = `<div class="demo-head">${demo.head}</div><div class="demo-expr">${demo.expr}</div>` +
+      (demo.clipbar ? '<div class="demo-clip"><span class="dc-tag">clipboard</span><code></code></div>' : '') + '<div class="demo-sub"></div>';
     if (demoPanel) requestAnimationFrame(() => demoPanel.classList.toggle('show', on));
   }
   function demoHighlight(step) {
@@ -1153,7 +1197,9 @@
     document.addEventListener('visibilitychange', onHide);
     if (kbdOn) { ui.showKeyboard(false); render(); }
     const prevSym = calc.mode.symbolic;
-    calc.mode.symbolic = !!demo.symbolic;   // symbolic demos keep π and roots exact; numeric ones always give numbers
+    calc.mode.symbolic = !!demo.symbolic;
+    const prevLang = calc.mode.lang;
+    if (demo.clipbar) demoClip = '';   // symbolic demos keep π and roots exact; numeric ones always give numbers
     demoShow(true, demo);
     const sub = () => demoPanel.querySelector('.demo-sub');
     const press = async (k, hold) => {
@@ -1174,6 +1220,7 @@
       demoHighlight(step);
       demoPanel.classList.toggle('compact', !!opt.compact);
       sub().textContent = line;
+      if (opt.clip != null) { demoClip = opt.clip; showDemoClip(''); }
       await whilePaused();
       if (demoStop) break;
       const clip = await playClip(n, voice, demo.dir);   // the first play happens inside the tap
@@ -1196,7 +1243,7 @@
       await whilePaused();
     }
     try { narrator.pause(); } catch (_) { /* ignore */ }
-    calc.mode.symbolic = prevSym; render();
+    calc.mode.symbolic = prevSym; calc.mode.lang = prevLang; demoClip = null; render();
     window.removeEventListener('keydown', onKey, true);
     padEl.removeEventListener('pointerdown', onTap, true);
     stackEl.removeEventListener('pointerdown', onTap, true);
@@ -1290,7 +1337,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;
