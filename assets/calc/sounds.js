@@ -127,6 +127,9 @@
       o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.02);
     };
     if (kind === 'arm') { pip(2400, 2200, t, 0.05, 0.05); return; }
+    // the ? panel: a soft rising two-note "ding-ding" on open, the same notes falling on close
+    if (kind === 'open') { pip(1175, 1175, t, 0.12, 0.06); pip(1760, 1760, t + 0.07, 0.2, 0.06); return; }   // D6 → A6
+    if (kind === 'close') { pip(1760, 1760, t, 0.08, 0.04); pip(1175, 1175, t + 0.05, 0.14, 0.04); return; }
     pip(1568, 1480, t, 0.11, 0.09);          // G6
     pip(1046, 980, t + 0.09, 0.16, 0.09);    // C6
     const n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();   // the wipe

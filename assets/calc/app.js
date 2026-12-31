@@ -1259,12 +1259,14 @@
     helpEl.querySelector('.hp-x').addEventListener('click', closeHelp);
     ['pointerdown', 'click'].forEach((t) => helpEl.addEventListener(t, (ev) => ev.stopPropagation()));
     helpOpen = true; helpBtn.classList.add('on');
+    if (KS) KS.cue('open');
     update();
     setTimeout(() => input.focus(), 30);
   }
   function closeHelp() {
     if (!helpOpen) return;
     helpOpen = false; helpBtn.classList.remove('on');
+    if (KS) KS.cue('close');
     if (helpEl) helpEl.remove();
     helpEl = null;
   }
