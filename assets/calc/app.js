@@ -715,6 +715,58 @@
   helpBtn.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   helpBtn.addEventListener('click', () => { haptic(); helpBtn.blur(); if (helpOpen) closeHelp(); else openHelp(); });
   document.getElementById('stack-wrap').appendChild(helpBtn);
+
+  // ---------- phones: a pocket strip of the things that are fiddly on glass (copy, paste, TeX, undo, drop) ----------
+  // Teenage-Engineering-ish: tiny flat keys, one orange accent, a blip per key. Double-tap the handle to fold it.
+  const STRIP_KEY = 'calc-pocket-strip';
+  if (matchMedia('(pointer: coarse)').matches) {
+    const strip = document.createElement('div');
+    strip.id = 'pocket';
+    const KEYS = [
+      ['copy', 'COPY', 'Copy the top of the stack', 660],
+      ['paste', 'PASTE', 'Paste from the clipboard', 880, true],
+      ['tex', 'TeX', 'Copy the top as LaTeX', 740],
+      ['undo', 'UNDO', 'Undo', 520],
+      ['drop', 'DROP', 'Drop the top item', 440],
+    ];
+    strip.innerHTML = '<button type="button" class="pk-handle" aria-label="Pocket keys (double-tap to fold)" title="double-tap to fold"><i></i><i></i><i></i></button>' +
+      '<div class="pk-keys">' + KEYS.map(([id, l, t, , acc]) => `<button type="button" class="pk${acc ? ' acc' : ''}" data-k="${id}" title="${t}" aria-label="${t}"><span class="pk-dot"></span>${l}</button>`).join('') + '</div>';
+    let open = true;
+    try { open = localStorage.getItem(STRIP_KEY) !== 'closed'; } catch (_) { /* ignore */ }
+    const setOpen = (v) => {
+      open = v; strip.classList.toggle('open', v); document.documentElement.classList.toggle('pocket-open', v);
+      try { localStorage.setItem(STRIP_KEY, v ? 'open' : 'closed'); } catch (_) { /* ignore */ }
+    };
+    setOpen(open);
+    const blip = (f, kind) => { if (KS && KS.cue) KS.cue(kind || 'blip', f); };
+    strip.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    let lastTap = 0, tapTimer = 0;
+    strip.querySelector('.pk-handle').addEventListener('click', (ev) => {
+      ev.currentTarget.blur();
+      const now = Date.now();
+      if (now - lastTap < 380) {   // double tap: fold / unfold
+        clearTimeout(tapTimer); lastTap = 0; haptic();
+        setOpen(!open); blip(open ? 990 : 330, open ? 'unfold' : 'fold');
+        return;
+      }
+      lastTap = now;
+      tapTimer = setTimeout(() => { ui.say('Double-tap the handle to ' + (open ? 'fold' : 'unfold') + ' the pocket keys'); render(); }, 400);
+    });
+    strip.querySelectorAll('.pk').forEach((b) => b.addEventListener('click', () => {
+      b.blur(); haptic();
+      const k = b.dataset.k, f = (KEYS.find(([id]) => id === k) || [])[3];
+      blip(f);
+      b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+      if (disp.mini) disp.feed('C-g');
+      if (k === 'copy') { disp.feed('y'); disp.feed('y'); }
+      else if (k === 'paste') disp.feed('p');
+      else if (k === 'tex') { const l = calc.mode.lang; calc.mode.lang = 'latex'; disp.feed('y'); disp.feed('y'); calc.mode.lang = l; }
+      else if (k === 'undo') disp.feed('U');
+      else if (k === 'drop') disp.feed('DEL');
+      render();
+    }));
+    document.getElementById('stack-wrap').appendChild(strip);
+  }
   // Press on the way down, release on the way up, like a real switch.
   let soundKey = null;
   padEl.addEventListener('pointerdown', (ev) => {

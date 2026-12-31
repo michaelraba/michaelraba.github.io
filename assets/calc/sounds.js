@@ -127,6 +127,19 @@
       o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.02);
     };
     if (kind === 'arm') { pip(2400, 2200, t, 0.05, 0.05); return; }
+    // pocket keys: short square-wave blips, a different pitch per key (pip takes a frequency as the 2nd arg here)
+    if (kind === 'blip' || kind === 'fold' || kind === 'unfold') {
+      const f = Number(arguments[1]) || 660;
+      const o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+      o2.type = 'square'; lp.type = 'lowpass'; lp.frequency.value = 3200;
+      o2.frequency.setValueAtTime(f, t);
+      if (kind === 'unfold') o2.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.09);
+      if (kind === 'fold') o2.frequency.exponentialRampToValueAtTime(f / 1.5, t + 0.09);
+      const dur = kind === 'blip' ? 0.045 : 0.11;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o2.connect(lp); lp.connect(g); g.connect(out); o2.start(t); o2.stop(t + dur + 0.02);
+      return;
+    }
     // the ? panel: a soft rising two-note "ding-ding" on open, the same notes falling on close
     if (kind === 'open') { pip(1175, 1175, t, 0.12, 0.06); pip(1760, 1760, t + 0.07, 0.2, 0.06); return; }   // D6 → A6
     if (kind === 'close') { pip(1760, 1760, t, 0.08, 0.04); pip(1175, 1175, t + 0.05, 0.14, 0.04); return; }
