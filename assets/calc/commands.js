@@ -149,9 +149,9 @@
   bind('x', 'calc-execute-extended-command', 'M-x', (d) => d.mx());
   bind('M-x', 'calc-execute-extended-command', 'M-x', (d) => d.mx());
   bind('q', 'calc-quit', 'hide', (d) => d.ui.showKeyboard(false), { noTrail: true });
-  bind('?', 'calc-help', 'help', (d) => say(d,
+  bind('?', 'calc-help', 'help', (d) => (d.ui.help ? d.ui.help() : say(d,
     'Prefixes: a algebra · d display · m modes · s store · r recall · f functions · k combinatorics · c convert · t trail. ' +
-    "' formula · = eval · N numeric · U undo · C-u n arg · M-x command"), { noTrail: true });
+    "' formula · = eval · N numeric · U undo · C-u n arg · M-x command")), { noTrail: true });
   bind('M-p', 'calc-precision', 'prec', (d, n) => {   // precision (Emacs Calc has it on p; here p pastes)
     const set = (v) => { const p = parseInt(v, 10); if (!(p >= 1 && p <= 17)) throw new CalcError('Precision must be 1–17'); d.calc.mode.prec = p; d.calc.mode.fmt = 'norm'; };
     if (n != null) set(n); else d.ask('Precision: ', set, { initial: String(d.calc.mode.prec) });

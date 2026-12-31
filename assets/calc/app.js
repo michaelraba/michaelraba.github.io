@@ -27,6 +27,7 @@
       clearTimeout(messageTimer);
       messageTimer = setTimeout(() => { message = ''; render(); }, isError ? 5000 : 4000);
     },
+    help() { openHelp(); },
     copy(text) { return navigator.clipboard ? navigator.clipboard.writeText(text).catch(() => {}) : Promise.resolve(); },
     paste() { return navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('no clipboard')); },
     showKeyboard(on) {
@@ -487,9 +488,10 @@
   }
   if (keyDebug) setTimeout(() => keyLog('key test on (page focus=' + document.hasFocus() + ') - click the calculator, then type'), 0);
   let demoActive = false;   // while a demo runs it owns the keyboard (a key pauses it)
+  let helpOpen = false;     // while the ? panel is open, typing goes to its search box
   window.addEventListener('keydown', (ev) => {
     if (document.getElementById('welcome')) return;   // the welcome card handles keys while open
-    if (demoActive) return;
+    if (demoActive || helpOpen) return;
     const key = emacsKey(ev);
     if (keyDebug) keyLog(`key=${ev.key} code=${ev.code} shift=${ev.shiftKey} -> ${key || '(ignored)'}`);
     if (!key) return;
@@ -697,6 +699,14 @@
   });
   clr.addEventListener('animationend', () => clr.classList.remove('flash'));
   document.getElementById('stack-wrap').appendChild(clr);
+
+  // ---------- ?: "how do I …" — search the how-tos and every key binding ----------
+  const helpBtn = document.createElement('button');
+  helpBtn.id = 'help-btn'; helpBtn.type = 'button'; helpBtn.textContent = '?';
+  helpBtn.title = 'How do I…? (?)'; helpBtn.setAttribute('aria-label', 'Search for how to do something');
+  helpBtn.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  helpBtn.addEventListener('click', () => { haptic(); helpBtn.blur(); if (helpOpen) closeHelp(); else openHelp(); });
+  document.getElementById('stack-wrap').appendChild(helpBtn);
   // Press on the way down, release on the way up, like a real switch.
   let soundKey = null;
   padEl.addEventListener('pointerdown', (ev) => {
@@ -733,7 +743,7 @@
   // Hardware keys light the matching on-screen key, when there is one.
   const HW_LABEL = { '*': '×', '/': '÷', '-': '−', Enter: kbdOn ? 'RET' : 'ENTER', Backspace: '⌫' };
   window.addEventListener('keydown', (ev) => {
-    if (demoActive || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (demoActive || helpOpen || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const box = kbdOn ? kbdEl : keypadEl;
     const want = ev.key === 'Enter' ? (kbdOn ? 'RET' : 'ENTER') : (HW_LABEL[ev.key] || ev.key);
     const alts = [want, ev.key];
@@ -747,7 +757,7 @@
   // Your real keyboard too: down on keydown, up on keyup; no machine-gun on auto-repeat.
   const soundDown = new Set();
   window.addEventListener('keydown', (ev) => {
-    if (demoActive || !KS || KS.profile === 'off' || ev.repeat || ev.metaKey || document.getElementById('welcome')) return;
+    if (demoActive || helpOpen || !KS || KS.profile === 'off' || ev.repeat || ev.metaKey || document.getElementById('welcome')) return;
     if (!emacsKey(ev) || /^(Shift|Control|Alt|Meta|CapsLock)/.test(ev.key)) return;
     soundDown.add(ev.code); KS.press();
   }, true);
@@ -1207,6 +1217,58 @@
   }
   const DONE_KEY = 'calc-demos-done';
   const demosDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (_) { return new Set(); } };
+
+  // ---------- the ? panel ----------
+  let helpEl = null;
+  const NAMED = /^(RET|DEL|TAB|SPC|C-.+|M-.+)$/;
+  const UIKEY = new Set(['CLR', 'TRAIL', '2D', '\u24d8']);
+  const KEYNAME = { RET: 'RET \u23ce', DEL: 'DEL \u232b', TAB: 'TAB \u21c6', SPC: 'SPC' };
+  function chip(tok) {
+    if (tok.startsWith('\u00b7')) return `<span class="hp-say">${esc(tok.slice(1))}</span>`;
+    if (tok.startsWith('"')) return `<kbd class="hp-type">${esc(tok.slice(1))}</kbd>`;
+    if (UIKEY.has(tok)) return `<kbd class="hp-ui">${esc(tok)}</kbd>`;
+    if (NAMED.test(tok)) return `<kbd class="hp-mod">${esc(KEYNAME[tok] || tok)}</kbd>`;
+    return `<kbd class="hp-key">${esc(tok)}</kbd>`;
+  }
+  const stepHTML = (toks) => `<div class="hp-step">${toks.map(chip).join(' ')}</div>`;
+  function helpResults(q) {
+    const H = window.CalcHelp;
+    if (!H) return '<div class="hp-empty">Help didn\u2019t load.</div>';
+    const { howto, keys } = H.search(q, KEYMAP);
+    let html = '';
+    if (!q.trim()) html += '<div class="hp-hint">Type what you want to do: <i>clear</i>, <i>paste</i>, <i>derivative</i>, <i>solve</i>, <i>plot</i>\u2026</div>';
+    html += howto.map((h) => `<div class="hp-card"><div class="hp-title">${esc(h.t)}</div>${h.steps.map(stepHTML).join('')}` +
+      (h.note ? `<div class="hp-note">${esc(h.note)}</div>` : '') + '</div>').join('');
+    if (keys.length) html += '<div class="hp-sub">Keys</div>' + keys.map((b) =>
+      `<div class="hp-row">${b.keys.map(chip).join(' ')}<span class="hp-lab">${esc(b.t)}</span><span class="hp-name">${esc(b.sub)}</span></div>`).join('');
+    if (!howto.length && !keys.length) html += `<div class="hp-empty">Nothing for \u201c${esc(q)}\u201d. Try another word, or M-x to browse every command.</div>`;
+    return html;
+  }
+  function openHelp() {
+    if (helpOpen) return;
+    if (disp.mini) disp.feed('C-g');
+    helpEl = document.createElement('div');
+    helpEl.id = 'help-panel';
+    helpEl.innerHTML = '<div class="hp-bar"><input type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="How do I\u2026  (clear, paste, derivative)">' +
+      '<button type="button" class="hp-x" aria-label="Close">\u2715</button></div><div class="hp-res"></div>';
+    document.getElementById('stack-wrap').appendChild(helpEl);
+    const input = helpEl.querySelector('input'), res = helpEl.querySelector('.hp-res');
+    const update = () => { res.innerHTML = helpResults(input.value); res.scrollTop = 0; };
+    input.addEventListener('input', update);
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeHelp(); } });
+    helpEl.querySelector('.hp-x').addEventListener('click', closeHelp);
+    ['pointerdown', 'click'].forEach((t) => helpEl.addEventListener(t, (ev) => ev.stopPropagation()));
+    helpOpen = true; helpBtn.classList.add('on');
+    update();
+    setTimeout(() => input.focus(), 30);
+  }
+  function closeHelp() {
+    if (!helpOpen) return;
+    helpOpen = false; helpBtn.classList.remove('on');
+    if (helpEl) helpEl.remove();
+    helpEl = null;
+  }
+  window.addEventListener('keydown', (ev) => { if (helpOpen && ev.key === 'Escape') closeHelp(); });
 
   // The card's colours: seasonal "summer" palettes (cool, soft, never loud). It follows the palette dot;
   // with Graphite or the flat skin it rotates through Soft, True and Light Summer each time it opens.

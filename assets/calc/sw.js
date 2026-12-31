@@ -2,7 +2,7 @@
 importScripts('version.js');
 const VERSION = self.CALC_VERSION;   // bump it in version.js
 const FILES = [
-  './', 'index.html', 'version.js', 'style.css', 'engine.js', 'units.js', 'algebra.js', 'probability.js', 'commands.js', 'keyboard.js', 'plot.js', 'plot3d.js', 'sounds.js', 'app.js', 'manifest.json',
+  './', 'index.html', 'version.js', 'style.css', 'engine.js', 'units.js', 'algebra.js', 'probability.js', 'commands.js', 'keyboard.js', 'plot.js', 'plot3d.js', 'sounds.js', 'help.js', 'app.js', 'manifest.json',
   'katex/katex.min.js', 'katex/katex.min.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
