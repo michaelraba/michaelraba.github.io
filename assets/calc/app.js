@@ -1106,7 +1106,7 @@
     [4, 'Swap the derivative up. 2D off: under the typesetting it really is LaTeX, and y y copies it, ready for the paper. Off and on again: same formula.',
         ['TAB', '2D-off', 'y', 'y', '2D-on', '2D-off', '2D-on', 'd', 'N'],
         'Swap the derivative up, and D, L for LaTeX. Now flip the 2 D switch off. Under the typesetting, it really is LaTeX source. Y, Y copies it, ready to paste into the paper. And 2 D back on.', { hold: 1400 }],
-    [5, 'Matrices too: paste a bmatrix, then v D. The determinant is 5.', ['p', 'v', 'D'],
+    [5, 'Matrices too: paste a bmatrix (2D off: it\'s a LaTeX bmatrix), then v D. The determinant is 5.', ['p', 'd', 'L', '2D-off', '2D-on', 'v', 'D', 'd', 'N'],
         'Matrices work too. Paste a b-matrix, then V, D for the determinant. Five.', { clip: TEX_M, hold: 900 }],
     [0, 'LaTeX in, RPN in the middle, LaTeX out. No retyping, and no typos.', [],
         'LaTeX in, R P N in the middle, and LaTeX out. No retyping, and no typos.'],
