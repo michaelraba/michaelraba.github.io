@@ -1,0 +1,10 @@
+Here's a famous one. In a room of just twenty-three people, it's better than even odds that two of them share a birthday. And the very same math tells programmers when random IDs will collide.
+The chance that the next person misses everyone so far. One, minus k over three sixty-five.
+Multiply that over all twenty-three people. A, star, k from zero to twenty-two. Then one, swap, minus. Fifty point seven percent. Better than a coin flip.
+Now the general rule, for N possible values. N squared, over two N. Negate it, E to the x, and one minus. That's the chance of a collision.
+Graph it for birthdays. It shoots up fast, and crosses one half at about twenty-three.
+Close the graph, and solve for the fifty percent point. Subtract a half, then A, S. N is the square root of two N log two. Still fully symbolic.
+For birthdays, twenty-two point five. So twenty-three people.
+Now a thirty-two bit ID. Four billion possible values, but you'll likely see a collision after only seventy-seven thousand.
+And a random U U I D, with a hundred and twenty-two random bits. Two point seven quintillion before even odds. That's why nobody worries.
+One formula, from a party trick to a design decision. Symbols first, and numbers last.

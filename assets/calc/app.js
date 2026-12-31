@@ -1046,6 +1046,36 @@
     [0, 'Units on the stack: no more dividing by eight in your head.', [],
         'Units live right on the stack. No more dividing by eight in your head.'],
   ];
+  // The birthday paradox, then hash collisions: the exact product, the e^(−n²/2N) rule, a graph,
+  // a symbolic solve for the 50% point (n = √(2N ln 2)), then N = 365, 2³², 2¹²².
+  const sup = (s) => `<span style="font-size:.68em;position:relative;top:-.55em">${s}</span>`;   // (vertical-align doesn't work inside the flex highlight boxes)
+  const BD_HEAD = 'The birthday paradox \u00b7 23 people, better than even odds \u00b7 and when random IDs collide';
+  const BD_EXPR = '<div>' + hx(1, '1 \u2212 ' + fr(it('k'), '365')) + op('') + hx(2, '\u220f\u2096\u208c\u2080\u00b2\u00b2' + op('\u2192') + '50.7%') + '</div>' +
+    '<div style="margin-top:6px">' + hx(3, it('P') + '(' + it('n') + ')' + op('\u2248') + '1 \u2212 ' + it('e') + sup('\u2212' + it('n') + '\u00b2/2' + it('N'))) + op('') + hx(4, 'graph') + '</div>' +
+    '<div style="margin-top:6px">' + hx(5, it('P') + op('=') + '\u00bd' + op('\u21d2') + it('n') + op('=') + '\u221a(2' + it('N') + op('') + 'ln 2)') + '</div>' +
+    '<div style="margin-top:6px">' + hx(6, it('N') + op('=') + '365') + op('') + hx(7, '2\u00b3\u00b2') + op('') + hx(8, '2\u00b9\u00b2\u00b2' + op('') + 'UUID') + '</div>';
+  const BD = [
+    [0, 'In a room of just 23 people, the odds are better than even that two share a birthday. The same math tells programmers when random IDs collide.', [],
+        'Here\'s a famous one. In a room of just twenty-three people, it\'s better than even odds that two of them share a birthday. And the very same math tells programmers when random IDs will collide.'],
+    [1, 'The chance the next person misses everyone so far: 1 \u2212 k/365.', ks("1 RET 'k RET 365 / -"),
+        'The chance that the next person misses everyone so far. One, minus k over three sixty-five.'],
+    [2, 'Multiply it over all 23 people: a *, k from 0 to 22. Then 1 swap \u2212: 50.7%. Better than a coin flip.', ['a', '*', 'C-u', ...typed('k, 0, 22'), 'RET', '1', 'TAB', '-'],
+        'Multiply that over all twenty-three people. A, star, k from zero to twenty-two. Then one, swap, minus. Fifty point seven percent. Better than a coin flip.', { hold: 600 }],
+    [3, 'The general rule for N possible values: n\u00b2 over 2N, negate, e\u02e3, and 1 minus. The chance of a collision.', ks("'n RET RET * 'N RET 2 * / n E 1 TAB -"),
+        'Now the general rule, for N possible values. N squared, over two N. Negate it, E to the x, and one minus. That\'s the chance of a collision.', { hold: 500 }],
+    [4, 'Graph it for birthdays (N = 365). It shoots up and crosses \u00bd at about 23.', ['RET', 's', 'l', 'C-u', ...typed('N = 365'), 'RET', 'g', 'f', 'C-u', ...typed('n, 0, 70'), 'RET'],
+        'Graph it for birthdays. It shoots up fast, and crosses one half at about twenty-three.', { compact: true, hold: 2500 }],
+    [5, 'Close the graph, subtract \u00bd, and solve: a S. n = \u221a(2N ln 2), still fully symbolic.', ['C-g', 'DEL', '0', '.', '5', '-', 'a', 'S', 'C-u', 'n', 'RET'],
+        'Close the graph, and solve for the fifty percent point. Subtract a half, then A, S. N is the square root of two N log two. Still fully symbolic.', { hold: 900 }],
+    [6, 'Birthdays: s l N = 365 gives 22.5, so 23 people.', ['RET', 's', 'l', 'C-u', ...typed('N = 365'), 'RET'],
+        'For birthdays, twenty-two point five. So twenty-three people.', { hold: 600 }],
+    [7, 'A 32-bit ID: 4 billion values, but even odds of a collision after only 77,000.', ['TAB', 'RET', 's', 'l', 'C-u', ...typed('N = 2^32'), 'RET'],
+        'Now a thirty-two bit ID. Four billion possible values, but you\'ll likely see a collision after only seventy-seven thousand.', { hold: 700 }],
+    [8, 'A random UUID, 122 random bits: 2.7 \u00d7 10\u00b9\u2078 before even odds. That\'s why nobody worries.', ['TAB', 'RET', 's', 'l', 'C-u', ...typed('N = 2^122'), 'RET'],
+        'And a random U U I D, with a hundred and twenty-two random bits. Two point seven quintillion before even odds. That\'s why nobody worries.', { hold: 900 }],
+    [0, 'One formula, from a party trick to a design decision. Symbols first, numbers last.', [],
+        'One formula, from a party trick to a design decision. Symbols first, and numbers last.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
@@ -1057,6 +1087,7 @@
     latex: { head: TEX_HEAD, expr: TEX_EXPR, steps: TEX, dir: 'latex/', symbolic: true, clipbar: true },
     json: { head: JSN_HEAD, expr: JSN_EXPR, steps: JSN, dir: 'json/', clipbar: true },
     download: { head: DL_HEAD, expr: DL_EXPR, steps: DL, dir: 'download/' },
+    birthday: { head: BD_HEAD, expr: BD_EXPR, steps: BD, dir: 'birthday/', symbolic: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
@@ -1386,7 +1417,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)'], ['birthday', 'Birthday paradox', 'and hash collisions', 'var(--d4)']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;

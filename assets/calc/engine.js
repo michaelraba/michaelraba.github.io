@@ -951,6 +951,9 @@
       const r = scalarApply(n.f, n.args, ctx);
       // Symbolic mode (m s) keeps inexact results like sqrt(2) or sin(1) as formulas.
       if (!ctx.symbolic || EXACT_OPS.has(n.f) || exactResult(r)) return r;
+      // ln(1/2) = −ln 2, ln(1:4) = −ln 4: tidier symbolic answers
+      if (n.f === 'ln' && isNum(a) && a.v > 0 && a.v < 1 && Number.isInteger(Math.round(1e9 / a.v) / 1e9)) return S(C('neg', C('ln', N(Math.round(1 / a.v)))));
+      if (n.f === 'ln' && a.k === 'frac' && a.n === 1 && a.d > 1) return S(C('neg', C('ln', N(a.d))));
       return n;
     }
 
@@ -1041,7 +1044,7 @@
         if (isNum(a, 0) && isNum(b) && b.v > 0) return N(0);
         if (isCall(a, 'pow') && isNum(a.args[1]) && isNum(b)) return S(C('pow', a.args[0], N(a.args[1].v * b.v)));
         if (isCall(a, 'sqrt') && isNum(b, 2)) return a.args[0];
-        if (isNum(b, 0.5)) return S(C('sqrt', a));
+        if (isNum(b, 0.5) || (b.k === 'frac' && b.n === 1 && b.d === 2)) return S(C('sqrt', a));
         return n;
 
       case 'sqrt': if (isCall(a, 'pow') && isNum(a.args[1], 2)) return S(C('abs', a.args[0])); return n;
@@ -1051,7 +1054,11 @@
         return isCall(a, 'neg') ? S(C(n.f, a.args[0])) : n;
       case 'sq':  return S(C('pow', a, N(2)));
       case 'inv': return S(C('div', N(1), a));
-      case 'ln':  return isCall(a, 'exp') ? a.args[0] : n;
+      case 'ln':
+        if (isCall(a, 'exp')) return a.args[0];
+        if (isNum(a) && a.v > 0 && a.v < 1 && Number.isInteger(1 / a.v)) return S(C('neg', C('ln', N(1 / a.v))));   // ln(1/2) = −ln 2
+        if (a.k === 'frac' && a.n === 1 && a.d > 1) return S(C('neg', C('ln', N(a.d))));
+        return n;
       case 'exp': return isCall(a, 'ln') ? a.args[0] : n;
       default:    return n;
     }
@@ -1528,11 +1535,13 @@
       const r2 = S(C('div', C('sub', C('neg', b), sq), C('mul', N(2), a)));
       return isNum(disc, 0) || same(r1, r2) ? [r1] : [r1, r2];
     }
+    // not a polynomial, but x appears once under an even power (e^(−n²/2N) = …): the principal (positive) root
+    if (!hasVar(R, x)) { const r = isolate(L, R, x, ctx, true); if (r) return [r]; }
     throw new CalcError(`Can't solve for ${x} symbolically — try a R or a P`);
   }
 
   // Undo the operations around x one at a time: f(u) = R → u = f⁻¹(R).
-  function isolate(L, R, x, ctx) {
+  function isolate(L, R, x, ctx, evenOk = false) {
     while (!(L.k === 'var' && L.v === x)) {
       if (L.k !== 'call') return null;
       const which = L.args.map((a) => hasVar(a, x));
@@ -1548,7 +1557,7 @@
         case 'neg': R = C('neg', R); break;
         case 'pow':
           if (i === 0) {
-            if (isNum(b) && Number.isInteger(b.v) && b.v % 2 === 0) return null;   // even power: ± roots, use the polynomial path
+            if (isNum(b) && Number.isInteger(b.v) && b.v % 2 === 0 && !evenOk) return null;   // even power: ± roots, use the polynomial path
             // an exact exponent (1/3, not 0.3333…) for a whole-number power
             R = C('pow', R, isNum(b) && Number.isInteger(b.v) ? mkFrac(1, b.v) : C('div', N(1), b));
           } else R = C('div', C('ln', R), C('ln', a));
