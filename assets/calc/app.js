@@ -294,6 +294,7 @@
       if (w > avail && avail > 0) m.style.fontSize = `${Math.max(0.45, (0.82 * avail) / w).toFixed(3)}em`;
     });
     stackEl.scrollTop = stackEl.scrollHeight;
+    requestAnimationFrame(() => { stackEl.scrollTop = stackEl.scrollHeight; });   // again once typeset rows have their height
   }
 
   function renderTrail() {
@@ -999,6 +1000,32 @@
     [0, 'LaTeX in, RPN in the middle, LaTeX out. No retyping, and no typos.', [],
         'LaTeX in, R P N in the middle, and LaTeX out. No retyping, and no typos.'],
   ];
+  // JSON in, math on the stack, JSON out: API latencies (mean vs median, the outlier), then a Markov chain's long run.
+  const JS_LOG = '{"latency_ms": [118, 97, 143, 110, 2050, 101, 96, 133, 125, 104]}';
+  const JS_P = '[[0.9, 0.1], [0.5, 0.5]]';
+  const mono = (s) => `<code style="font:12px/1.3 ui-monospace,Menlo,monospace">${s}</code>`;
+  const JSN_HEAD = 'JSON in, JSON out \u00b7 API latencies from a log \u00b7 a Markov chain \u00b7 no script, no loop';
+  const JSN_EXPR = '<div>' + hx(1, mono('{"latency_ms": [118, 97, 143, \u2026, 2050, \u2026]}')) + '</div>' +
+    '<div style="margin-top:6px">' + hx(2, 'mean') + op('') + hx(3, 'median') + op('') + hx(4, 'sort') + op('') + hx(5, '\u00f7 1000 \u2192 JSON') + '</div>' +
+    '<div style="margin-top:6px">' + hx(6, it('P') + '<span style="font-size:.68em;vertical-align:.62em">100</span>' + op('') + mono(JS_P)) + '</div>';
+  const JSN = [
+    [0, 'Programmers live in JSON. Paste it in, do the math on the stack, and copy JSON back out. No script, no notebook, no loop.', [],
+        'Programmers live in JSON. So paste it in, do the math right on the stack, and copy JSON back out. No script, no notebook, and no loop.'],
+    [1, 'Ten request times from an API log, as JSON. p pastes the array straight off the object.', ['p'],
+        'Here are ten request times from an API log, as JSON. P pastes it, and the array comes straight off the object.', { clip: JS_LOG, hold: 500 }],
+    [2, 'ENTER keeps a copy; u M is the mean: 307.7 ms. That looks slow.', ['RET', 'u', 'M'],
+        'Enter keeps a copy, and U, M is the mean. Three hundred and eight milliseconds. That looks slow.', { hold: 600 }],
+    [3, 'Swap the data up, copy it, H u M: the median is 114 ms. One slow request is skewing the mean.', ['TAB', 'RET', 'H', 'u', 'M'],
+        'Swap the data back up, copy it, and H, U, M for the median. A hundred and fourteen. So one slow request is dragging the mean up.', { hold: 600 }],
+    [4, 'Swap it up again and v S sorts it. There\'s the culprit at the end: 2050 ms.', ['TAB', 'v', 'S'],
+        'Swap it up again, and V, S sorts it. And there\'s the culprit, right at the end. Two thousand and fifty.', { hold: 900 }],
+    [5, '1000 \u00f7 turns the whole array into seconds at once, and y y copies it back as JSON.', ['1', '0', '0', '0', '/', 'y', 'y'],
+        'Divide by a thousand, and the whole array is in seconds, all at once. Y, Y copies it back out as JSON.', { hold: 1200 }],
+    [6, 'Matrices too: a Markov chain. 90% of active users stay; half of the lapsed come back. p, then 100 ^: in the long run, 83% are active.', ['p', '1', '0', '0', '^', 'y', 'y'],
+        'Matrices work too. Here\'s a Markov chain. Ninety percent of active users stay active, and half of the ones who lapse come back. Paste it, and raise it to the hundredth power. In the long run, eighty-three percent are active. Y, Y, and that\'s JSON again.', { clip: JS_P, hold: 1400 }],
+    [0, 'JSON in, math on the stack, JSON out.', [],
+        'JSON in, math on the stack, and JSON out.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
@@ -1008,6 +1035,7 @@
     lagrange: { head: LAG_HEAD, expr: LAG_EXPR, steps: LAG, dir: 'lagrange/', symbolic: true },
     pme: { head: PME_HEAD, expr: PME_EXPR, steps: PME, dir: 'pme/', symbolic: true },
     latex: { head: TEX_HEAD, expr: TEX_EXPR, steps: TEX, dir: 'latex/', symbolic: true, clipbar: true },
+    json: { head: JSN_HEAD, expr: JSN_EXPR, steps: JSN, dir: 'json/', clipbar: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
@@ -1337,7 +1365,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;

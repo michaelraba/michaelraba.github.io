@@ -175,11 +175,31 @@
     return conv(s).replace(/\|([^|]+)\|/g, 'abs($1)').replace(/\s+/g, ' ').trim();
   }
   const looksLatex = (t) => /\\[A-Za-z]|\$|\{|\^\{/.test(t);
+  // JSON objects from an API or a config file: {"latency_ms": [ … ]} pastes the array;
+  // {"a": 1, "b": 2} pastes the values as a vector; {"x": [..], "y": [..]} pastes the rows as a matrix.
+  // (Plain JSON arrays and numbers are Calc syntax already.)
+  function fromJSONObject(text) {
+    let v;
+    try { v = JSON.parse(text); } catch (_) { return null; }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const keys = Object.keys(v), vals = Object.values(v);
+    const numeric = (x) => typeof x === 'number' || (Array.isArray(x) && x.every(numeric));
+    if (!keys.length || !vals.every(numeric)) return null;
+    if (vals.length === 1 && Array.isArray(vals[0])) return { src: JSON.stringify(vals[0]), note: `"${keys[0]}"` };
+    return { src: JSON.stringify(vals), note: keys.map((k) => `"${k}"`).join(', ') };
+  }
   const fromClipboard = (text) => (looksLatex(text) ? latexToAlgebraic(text) : text.trim());
+  const pasteText = (d, text) => {
+    const j = fromJSONObject(text.trim());
+    if (j) { d.calc.algebraic(j.src); say(d, `Pasted JSON ${j.note}`); return; }
+    d.calc.algebraic(fromClipboard(text));
+  };
   const copyTop = (d) => {
     const t = d.calc.top();
     d.killRing.push(t);
-    const text = d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t);
+    // numbers and vectors copy as shown (12 digits: 0.833333333333, not 0.8333333333333348); formulas copy exactly
+    const plain = (x) => typeof x === 'number' || (x && x.k === 'num') || (x && x.k === 'vec' && x.items.every(plain));
+    const text = d.calc.mode.lang === 'latex' || plain(t) ? d.calc.format(t) : d.calc.exact(t);
     d.ui.copy(text);
     say(d, `Copied ${text}`);
   };
@@ -188,25 +208,19 @@
       if (!d.killRing.length) throw new CalcError('Nothing to yank');
       d.calc.push(d.killRing[d.killRing.length - 1]);
     };
-    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(fromClipboard(text)) : fallback()), fallback);
+    return d.ui.paste().then((text) => (text && text.trim() ? pasteText(d, text) : fallback()), fallback);
   };
   // Vim-style too: y y copies, p pastes (precision moved to M-p; P is still π; while typing a number, p is still ±).
   prefix('y', 'yank…');
   bind('y y', 'calc-vim-yank-line', 'copy', (d) => copyTop(d));
   bind('p', 'calc-vim-put', 'paste', (d) => pasteClip(d));
-  bind('M-w', 'calc-copy-as-kill', 'copy', (d) => {
-    const t = d.calc.top();
-    d.killRing.push(t);
-    const text = d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t);
-    d.ui.copy(text);
-    say(d, `Copied ${text}`);
-  });
+  bind('M-w', 'calc-copy-as-kill', 'copy', (d) => copyTop(d));
   bind('C-y', 'calc-yank', 'yank', (d) => {
     const fallback = () => {
       if (!d.killRing.length) throw new CalcError('Nothing to yank');
       d.calc.push(d.killRing[d.killRing.length - 1]);
     };
-    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(fromClipboard(text)) : fallback()), fallback);
+    return d.ui.paste().then((text) => (text && text.trim() ? pasteText(d, text) : fallback()), fallback);
   });
 
   // --- misc ---
@@ -445,6 +459,16 @@
   bind('v c', 'calc-mcol', 'column', (d, n) => count(d, n, 'Column number', (k) => d.calc.part('col', k)));
   bind('v d', 'calc-diag', 'diag', op('diag'));
   bind('v t', 'calc-transpose', 'transpose', op('trn'));
+  bind('v S', 'calc-sort', 'sort', (d) => {   // V S sorts a vector (I V S: largest first), as in Calc
+    const rev = d.calc.flags.I;
+    d.calc.flags = { I: false, H: false };
+    d.calc.mapTop((t) => {
+      if (!t || t.k !== 'vec') throw new CalcError('Sort needs a vector on top');
+      if (!t.items.every((x) => x.k === 'num')) throw new CalcError('Sort works on vectors of plain numbers');
+      const items = [...t.items].sort((p, q) => (rev ? q.v - p.v : p.v - q.v));
+      return { ...t, items };
+    });
+  });
   bind('v l', 'calc-vlength', 'length', op('vlen'));
   bind('v D', 'calc-mdet', 'det', op('det'));
   bind('v T', 'calc-mtrace', 'trace', op('tr'));

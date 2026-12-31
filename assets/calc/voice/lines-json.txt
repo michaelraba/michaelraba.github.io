@@ -1,0 +1,8 @@
+Programmers live in JSON. So paste it in, do the math right on the stack, and copy JSON back out. No script, no notebook, and no loop.
+Here are ten request times from an API log, as JSON. P pastes it, and the array comes straight off the object.
+Enter keeps a copy, and U, M is the mean. Three hundred and eight milliseconds. That looks slow.
+Swap the data back up, copy it, and H, U, M for the median. A hundred and fourteen. So one slow request is dragging the mean up.
+Swap it up again, and V, S sorts it. And there's the culprit, right at the end. Two thousand and fifty.
+Divide by a thousand, and the whole array is in seconds, all at once. Y, Y copies it back out as JSON.
+Matrices work too. Here's a Markov chain. Ninety percent of active users stay active, and half of the ones who lapse come back. Paste it, and raise it to the hundredth power. In the long run, eighty-three percent are active. Y, Y, and that's JSON again.
+JSON in, math on the stack, and JSON out.
