@@ -917,3 +917,5 @@ html:not(.skeuo) .hp-card, html.skeuo[data-palette="true-winter"] .hp-card { bac
 .demo-clip.flash { animation: dc-flash .9s ease-out; }
 @keyframes dc-flash { 0% { background: color-mix(in srgb, var(--acc, #4f7fbf) 30%, transparent); } 100% { background: rgba(0,0,0,.05); } }
 html.skeuo[data-palette="true-winter"] .demo-clip, html:not(.skeuo) .demo-clip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); }
+.demo-expr .katex { font-size: 1em; }   /* typeset panels: same size as the hand-set ones */
+.demo-expr .hx + .hx, .demo-expr .hx ~ .hx { margin-left: .35em; }

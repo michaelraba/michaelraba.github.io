@@ -1050,10 +1050,14 @@
   // a symbolic solve for the 50% point (n = √(2N ln 2)), then N = 365, 2³², 2¹²².
   const sup = (s) => `<span style="font-size:.68em;position:relative;top:-.55em">${s}</span>`;   // (vertical-align doesn't work inside the flex highlight boxes)
   const BD_HEAD = 'The birthday paradox \u00b7 23 people, better than even odds \u00b7 and when random IDs collide';
-  const BD_EXPR = '<div>' + hx(1, '1 \u2212 ' + fr(it('k'), '365')) + op('') + hx(2, '\u220f\u2096\u208c\u2080\u00b2\u00b2' + op('\u2192') + '50.7%') + '</div>' +
-    '<div style="margin-top:6px">' + hx(3, it('P') + '(' + it('n') + ')' + op('\u2248') + '1 \u2212 ' + it('e') + sup('\u2212' + it('n') + '\u00b2/2' + it('N'))) + op('') + hx(4, 'graph') + '</div>' +
-    '<div style="margin-top:6px">' + hx(5, it('P') + op('=') + '\u00bd' + op('\u21d2') + it('n') + op('=') + '\u221a(2' + it('N') + op('') + 'ln 2)') + '</div>' +
-    '<div style="margin-top:6px">' + hx(6, it('N') + op('=') + '365') + op('') + hx(7, '2\u00b3\u00b2') + op('') + hx(8, '2\u00b9\u00b2\u00b2' + op('') + 'UUID') + '</div>';
+  // Typeset with KaTeX (plain text until it has loaded).
+  const K = (tex, plain) => (window.katex ? window.katex.renderToString(tex, { throwOnError: false }) : plain);
+  const BD_EXPR = () => '<div>' + hx(1, K('1-\\dfrac{k}{365}', '1 \u2212 k/365')) + op('') +
+      hx(2, K('1-\\prod_{k=0}^{22}\\Bigl(1-\\tfrac{k}{365}\\Bigr)=50.7\\%', '1 \u2212 \u220f(\u2026) = 50.7%')) + '</div>' +
+    '<div style="margin-top:6px">' + hx(3, K('P(n)\\approx 1-e^{-n^2/2N}', 'P(n) \u2248 1 \u2212 e^(\u2212n\u00b2/2N)')) + op('') + hx(4, 'graph') + '</div>' +
+    '<div style="margin-top:6px">' + hx(5, K('P=\\tfrac12\\;\\Rightarrow\\; n=\\sqrt{2N\\ln 2}', 'P = \u00bd \u21d2 n = \u221a(2N ln 2)')) + '</div>' +
+    '<div style="margin-top:6px">' + hx(6, K('N=365', 'N = 365')) + op('') + hx(7, K('2^{32}', '2\u00b3\u00b2')) + op('') +
+      hx(8, K('2^{122}\\ \\text{(UUID)}', '2\u00b9\u00b2\u00b2 UUID')) + '</div>';
   const BD = [
     [0, 'In a room of just 23 people, the odds are better than even that two share a birthday. The same math tells programmers when random IDs collide.', [],
         'Here\'s a famous one. In a room of just twenty-three people, it\'s better than even odds that two of them share a birthday. And the very same math tells programmers when random IDs will collide.'],
@@ -1116,11 +1120,25 @@
       document.documentElement.classList.toggle('demo-phone', phone);
     }
     if (!on) document.documentElement.classList.remove('demo-phone');
-    if (on && demo) demoPanel.innerHTML = `<div class="demo-head">${demo.head}</div><div class="demo-expr">${demo.expr}</div>` +
+    const exprOf = (d) => (typeof d.expr === 'function' ? d.expr() : d.expr);
+    if (on && demo && typeof demo.expr === 'function' && !window.katex) {   // typeset panels: load KaTeX, then redraw
+      loadKatex();
+      const t0 = Date.now();
+      const wait = () => {
+        if (!demoPanel || !demoPanel.classList.contains('show') && Date.now() - t0 > 4000) return;
+        if (!window.katex) { if (Date.now() - t0 < 8000) setTimeout(wait, 80); return; }
+        const ex = demoPanel.querySelector('.demo-expr');
+        if (ex) { ex.innerHTML = exprOf(demo); demoHighlight(lastStep); }
+      };
+      setTimeout(wait, 80);
+    }
+    if (on && demo) demoPanel.innerHTML = `<div class="demo-head">${demo.head}</div><div class="demo-expr">${exprOf(demo)}</div>` +
       (demo.clipbar ? '<div class="demo-clip"><span class="dc-tag">clipboard</span><code></code></div>' : '') + '<div class="demo-sub"></div>';
     if (demoPanel) requestAnimationFrame(() => demoPanel.classList.toggle('show', on));
   }
+  let lastStep = 0;
   function demoHighlight(step) {
+    lastStep = step;
     if (!demoPanel) return;
     demoPanel.querySelectorAll('.hx').forEach((el) => {
       const s = Number(el.dataset.s);
