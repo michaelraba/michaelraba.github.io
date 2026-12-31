@@ -112,6 +112,70 @@
     d.ui.copy(d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t));
     d.calc.drop(1);
   });
+  // Pasting LaTeX: turn \frac{a}{b}, \sqrt{x}, x^{2}, \cdot, \left( … into Calc's algebraic syntax.
+  function latexToAlgebraic(src) {
+    let s = String(src).trim();
+    s = s.replace(/^\$\$?|\$\$?$/g, '').replace(/^\\\(|\\\)$/g, '').replace(/^\\\[|\\\]$/g, '').trim();
+    // matrices first: \begin{bmatrix} a & b \\ c & d \end{bmatrix}
+    s = s.replace(/\\begin\{[bpv]?matrix\}([\s\S]*?)\\end\{[bpv]?matrix\}/g, (_, body) =>
+      '[' + body.split(/\\\\/).map((r) => '[' + r.split('&').map((x) => x.trim()).join(', ') + ']').join(', ') + ']');
+    // read one {group} (or a single char) starting at i; returns [contents, next index]
+    const group = (str, i) => {
+      while (str[i] === ' ') i++;
+      if (str[i] !== '{') return [str[i] || '', i + 1];
+      let depth = 0, j = i;
+      for (; j < str.length; j++) {
+        if (str[j] === '{') depth++;
+        else if (str[j] === '}' && --depth === 0) break;
+      }
+      return [str.slice(i + 1, j), j + 1];
+    };
+    const conv = (str) => {
+      let out = '';
+      for (let i = 0; i < str.length;) {
+        if (str.startsWith('\\frac', i) || str.startsWith('\\dfrac', i) || str.startsWith('\\tfrac', i)) {
+          i += str.startsWith('\\frac', i) ? 5 : 6;
+          const [a, i1] = group(str, i); const [b, i2] = group(str, i1);
+          out += /^\s*\d+\s*$/.test(a) && /^\s*\d+\s*$/.test(b) ? `(${a.trim()}:${b.trim()})` : `((${conv(a)})/(${conv(b)}))`; i = i2; continue;   // \frac{1}{2} stays an exact 1:2
+        }
+        if (str.startsWith('\\sqrt', i)) {
+          i += 5;
+          let idx = null;
+          if (str[i] === '[') { const j = str.indexOf(']', i); idx = str.slice(i + 1, j); i = j + 1; }
+          const [a, i1] = group(str, i);
+          out += idx ? `((${conv(a)})^(1/(${conv(idx)})))` : `sqrt(${conv(a)})`; i = i1; continue;
+        }
+        if (str.startsWith('\\binom', i)) {
+          i += 6; const [a, i1] = group(str, i); const [b, i2] = group(str, i1);
+          out += `choose(${conv(a)}, ${conv(b)})`; i = i2; continue;
+        }
+        if (str.startsWith('\\mathrm', i) || str.startsWith('\\operatorname', i) || str.startsWith('\\text', i) || str.startsWith('\\mathit', i)) {
+          i += str.startsWith('\\operatorname', i) ? 13 : str.startsWith('\\text', i) ? 5 : 7;
+          const [a, i1] = group(str, i); out += a.replace(/\s+/g, ''); i = i1; continue;
+        }
+        if (str[i] === '^' || str[i] === '_') {
+          const op = str[i]; const [a, i1] = group(str, i + 1);
+          out += op === '^' ? `^(${conv(a)})` : `_${a.replace(/[^A-Za-z0-9]/g, '')}`; i = i1; continue;
+        }
+        if (str[i] === '\\') {
+          const m = /^\\([A-Za-z]+|.)/.exec(str.slice(i));
+          const w = m[1]; i += m[0].length;
+          const MAP = { cdot: '*', times: '*', div: '/', left: '', right: '', pi: 'pi', infty: 'inf', ',': ' ', ';': ' ', ':': ' ', '!': '', ' ': ' ',
+            ln: 'ln', log: 'log10', exp: 'exp', sin: 'sin', cos: 'cos', tan: 'tan', arcsin: 'arcsin', arccos: 'arccos', arctan: 'arctan',
+            sinh: 'sinh', cosh: 'cosh', tanh: 'tanh', pm: '+/-', lfloor: 'floor(', rfloor: ')', lceil: 'ceil(', rceil: ')', '{': '(', '}': ')', '%': '%', bmod: ' mod ' };
+          out += w in MAP ? MAP[w] : w;   // Greek letters: \alpha → alpha
+          continue;
+        }
+        if (str[i] === '{') { out += '('; i++; continue; }
+        if (str[i] === '}') { out += ')'; i++; continue; }
+        out += str[i++];
+      }
+      return out;
+    };
+    return conv(s).replace(/\|([^|]+)\|/g, 'abs($1)').replace(/\s+/g, ' ').trim();
+  }
+  const looksLatex = (t) => /\\[A-Za-z]|\$|\{|\^\{/.test(t);
+  const fromClipboard = (text) => (looksLatex(text) ? latexToAlgebraic(text) : text.trim());
   const copyTop = (d) => {
     const t = d.calc.top();
     d.killRing.push(t);
@@ -124,7 +188,7 @@
       if (!d.killRing.length) throw new CalcError('Nothing to yank');
       d.calc.push(d.killRing[d.killRing.length - 1]);
     };
-    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(text.trim()) : fallback()), fallback);
+    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(fromClipboard(text)) : fallback()), fallback);
   };
   // Vim-style too: y y copies, p pastes (precision moved to M-p; P is still π; while typing a number, p is still ±).
   prefix('y', 'yank…');
@@ -142,7 +206,7 @@
       if (!d.killRing.length) throw new CalcError('Nothing to yank');
       d.calc.push(d.killRing[d.killRing.length - 1]);
     };
-    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(text.trim()) : fallback()), fallback);
+    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(fromClipboard(text)) : fallback()), fallback);
   });
 
   // --- misc ---

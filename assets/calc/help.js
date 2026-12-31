@@ -19,7 +19,7 @@
     { t: 'Copy a result to the clipboard', tags: 'copy clipboard yank export latex json share',
       steps: [['y', 'y'], ['·or', 'M-w']], note: 'For LaTeX, switch with d L first. Vectors and matrices copy as JSON-style arrays.' },
     { t: 'Paste onto the stack', tags: 'paste insert clipboard import json put',
-      steps: [['p'], ['·or', 'C-y']], note: 'A number, a formula or an array like [1, 2, 3]. While you are typing a number, p is ± instead.' },
+      steps: [['p'], ['·or', 'C-y']], note: 'A number, a formula, LaTeX (\\frac, \\sqrt, x^{2} …) or an array like [1, 2, 3]. While you are typing a number, p is ± instead.' },
     { t: 'Add, subtract, multiply, divide', tags: 'add plus sum minus subtract times multiply divide arithmetic basic rpn how',
       steps: [['3', 'RET', '4', '+', '·→ 7'], ['·the same for', '-', '*', '/']], note: 'Numbers first, then the operation. No parentheses, ever.' },
     { t: 'Powers, roots and 1/x', tags: 'power exponent square cube root sqrt inverse reciprocal',
