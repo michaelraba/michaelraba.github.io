@@ -208,6 +208,10 @@ the decks open in a new tab and use the arrow keys to move between slides.
     <div class="tags"><span>JavaScript</span><span>Symbolic math</span><span>Teaching</span><span>LaTeX</span><span>Numerical methods</span></div>
     <div class="proj-links">
       <a class="btn-link" href="{{ site.baseurl }}/assets/calc/" target="_blank" rel="noopener">Open Calc</a>
+      <a class="btn-link" href="{{ site.baseurl }}/assets/calc/?demo=delta" target="_blank" rel="noopener">Demo: Black&ndash;Scholes delta</a>
+      <a class="btn-link" href="{{ site.baseurl }}/assets/calc/?demo=latex" target="_blank" rel="noopener">Demo: LaTeX in &amp; out</a>
+      <a class="btn-link" href="{{ site.baseurl }}/assets/calc/?demo=json" target="_blank" rel="noopener">Demo: JSON in &amp; out</a>
+      <a class="btn-link" href="{{ site.baseurl }}/assets/calc/?demo=birthday" target="_blank" rel="noopener">Demo: the birthday paradox</a>
     </div>
   </div>
 </div>
