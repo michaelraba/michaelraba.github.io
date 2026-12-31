@@ -671,6 +671,32 @@
   trailBtn.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   trailBtn.addEventListener('click', () => { haptic(); trailBtn.blur(); ui.toggleTrail(); render(); });
   document.getElementById('stack-wrap').appendChild(trailBtn);
+
+  // ---------- CLR: clears the whole stack, but only on a second tap (undo brings it back) ----------
+  const clr = document.createElement('button');
+  clr.id = 'clear-btn'; clr.type = 'button';
+  clr.title = 'Clear the stack: tap twice'; clr.setAttribute('aria-label', 'Clear the stack (tap twice)');
+  clr.innerHTML = '<span class="led"></span>CLR';
+  let armTimer = 0;
+  const disarm = () => { clearTimeout(armTimer); clr.classList.remove('armed'); };
+  clr.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  clr.addEventListener('click', () => {
+    clr.blur(); haptic();
+    if (!clr.classList.contains('armed')) {
+      clr.classList.add('armed');
+      if (KS) KS.cue('arm');
+      ui.say('Tap CLR again to clear the stack'); render();
+      armTimer = setTimeout(disarm, 2500);
+      return;
+    }
+    disarm();
+    try { calc.drop(0); } catch (err) { ui.say(err.message, true); return; }
+    if (KS) KS.cue('clear');
+    clr.classList.remove('flash'); void clr.offsetWidth; clr.classList.add('flash');   // the LED blinks twice
+    ui.changed(); ui.say('Stack cleared · undo brings it back'); render();
+  });
+  clr.addEventListener('animationend', () => clr.classList.remove('flash'));
+  document.getElementById('stack-wrap').appendChild(clr);
   // Press on the way down, release on the way up, like a real switch.
   let soundKey = null;
   padEl.addEventListener('pointerdown', (ev) => {

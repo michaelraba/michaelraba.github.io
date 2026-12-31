@@ -115,5 +115,25 @@
     press() { const p = PROFILES[this.profile]; if (p && audio()) p.press(ctx.currentTime + 0.002); },
     release() { const p = PROFILES[this.profile]; if (p && audio()) p.release(ctx.currentTime + 0.002); },
   };
+  // The clear button's own sounds, unlike any key: 'arm' is one soft high tick; 'clear' is a quick
+  // descending two-note chime over a short air sweep, like the stack being wiped away.
+  KeySounds.cue = function (kind) {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime + 0.005;
+    const pip = (f0, f1, at, dur, vol) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.02);
+    };
+    if (kind === 'arm') { pip(2400, 2200, t, 0.05, 0.05); return; }
+    pip(1568, 1480, t, 0.11, 0.09);          // G6
+    pip(1046, 980, t + 0.09, 0.16, 0.09);    // C6
+    const n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();   // the wipe
+    n.buffer = noise; n.loop = true;
+    bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(5000, t); bp.frequency.exponentialRampToValueAtTime(600, t + 0.22);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.26);
+  };
   root.KeySounds = KeySounds;
 })(typeof window !== 'undefined' ? window : globalThis);

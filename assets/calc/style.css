@@ -829,7 +829,7 @@ html.skeuo #demo-paused { background: rgba(255,255,255,.22); }
 
 /* the demo's pause key, next to TRAIL */
 #demo-pause-btn {
-  position: absolute; top: 8px; left: 74px; z-index: 9; width: 30px; height: 20px; border-radius: 10px; padding: 0; cursor: pointer;
+  position: absolute; top: 8px; left: 128px; z-index: 9; width: 30px; height: 20px; border-radius: 10px; padding: 0; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 3px; touch-action: manipulation;
   border: 1px solid rgba(0,0,0,.3); background: linear-gradient(#fbfbfc, #dcdee2); color: #3e434b;
   box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.3);
@@ -846,3 +846,26 @@ html.demo-phone .key.num, html.demo-phone .key.var { font-size: clamp(17px, 5vw,
 html.demo-phone #stack-wrap { margin-top: 6px; }
 html.demo-phone #demo-panel.compact .demo-head, html.demo-phone #demo-panel.compact .demo-expr { display: none; }
 html.demo-phone #demo-panel.compact { top: auto; bottom: auto; }
+
+/* CLR: polished chrome, a red LED; first tap arms it (LED glows), second tap clears (LED blinks twice) */
+#clear-btn {
+  position: absolute; top: 8px; left: 72px; z-index: 5; height: 20px; padding: 0 8px 0 6px; border-radius: 10px; cursor: pointer;
+  display: flex; align-items: center; gap: 5px; touch-action: manipulation;
+  font: 700 8.5px/1 "Lucida Grande", "Helvetica Neue", Helvetica, sans-serif; letter-spacing: .08em; color: #2f3339;
+  border: 1px solid rgba(0,0,0,.42);
+  background: linear-gradient(#ffffff 0%, #e9ecef 22%, #a9afb6 48%, #d9dde1 52%, #f4f6f7 78%, #b8bdc3 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.5), 0 1px 1px rgba(0,0,0,.35);
+  text-shadow: 0 1px 0 rgba(255,255,255,.9);
+}
+#clear-btn .led { width: 6px; height: 6px; border-radius: 50%; background: #6b2a2a; box-shadow: inset 0 1px 1px rgba(0,0,0,.55); transition: background .12s, box-shadow .12s; }
+#clear-btn.armed .led { background: #ff5a4f; box-shadow: 0 0 5px #ff3b30, inset 0 -1px 1px rgba(0,0,0,.2); animation: clr-arm .9s ease-in-out infinite; }
+#clear-btn.armed { color: #8a1c14; }
+#clear-btn.flash .led { animation: clr-flash .5s steps(1, end) 1; }
+@keyframes clr-arm { 50% { box-shadow: 0 0 9px #ff3b30, inset 0 -1px 1px rgba(0,0,0,.2); } }
+@keyframes clr-flash {
+  0%   { background: #ff6a5f; box-shadow: 0 0 8px #ff3b30; }
+  25%  { background: #6b2a2a; box-shadow: inset 0 1px 1px rgba(0,0,0,.55); }
+  50%  { background: #ff6a5f; box-shadow: 0 0 8px #ff3b30; }
+  75%  { background: #6b2a2a; box-shadow: inset 0 1px 1px rgba(0,0,0,.55); }
+}
+#clear-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
