@@ -28,6 +28,7 @@
       messageTimer = setTimeout(() => { message = ''; render(); }, isError ? 5000 : 4000);
     },
     help() { openHelp(); },
+    copyImage() { copyFormulaImage(); },
     // During a demo the clipboard is a pretend one shown in the panel, so a demo never touches yours.
     copy(text) {
       if (demoClip != null) { demoClip = text; showDemoClip('copied'); return Promise.resolve(); }
@@ -716,6 +717,58 @@
   helpBtn.addEventListener('click', () => { haptic(); helpBtn.blur(); if (helpOpen) closeHelp(); else openHelp(); });
   document.getElementById('stack-wrap').appendChild(helpBtn);
 
+  // ---------- copy the top of the stack as a picture of the typeset formula (y i, or double-tap TeX) ----------
+  // MathJax (assets/calc/mathjax, loaded on first use) turns the LaTeX into a self-contained SVG; that is
+  // drawn onto a white canvas at 2× and put on the clipboard as a PNG, ready to paste into a message or slides.
+  let mjLoad = null;
+  function loadMathJax() {
+    if (mjLoad) return mjLoad;
+    mjLoad = new Promise((resolve, reject) => {
+      window.MathJax = { startup: { typeset: false }, svg: { fontCache: 'none' } };
+      const s = document.createElement('script');
+      s.src = 'mathjax/tex-svg.js';
+      s.onload = () => window.MathJax.startup.promise.then(resolve, reject);
+      s.onerror = () => { mjLoad = null; reject(new Error('couldn\u2019t load MathJax')); };
+      document.head.appendChild(s);
+    });
+    return mjLoad;
+  }
+  async function formulaPng(tex) {
+    await loadMathJax();
+    const svg = window.MathJax.tex2svg(tex, { display: true }).querySelector('svg');
+    const ex = 13, pad = 18, scale = 2;   // 1 ex ≈ 13 px: about a 28 px formula
+    const w = parseFloat(svg.getAttribute('width')) * ex, h = parseFloat(svg.getAttribute('height')) * ex;
+    svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('style', 'color:#111');
+    const xml = new XMLSerializer().serializeToString(svg);
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('couldn\u2019t draw the formula')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml); });
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil((w + 2 * pad) * scale); cv.height = Math.ceil((h + 2 * pad) * scale);
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(img, pad * scale, pad * scale, w * scale, h * scale);
+    return new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  }
+  function copyFormulaImage() {
+    if (!calc.stack.length) { ui.say('Nothing on the stack to copy', true); render(); return; }
+    const tex = calc.tex(calc.top());
+    const png = formulaPng(tex);
+    ui.say('Typesetting\u2026'); render();
+    const done = () => { ui.say('Copied the formula as an image'); render(); };
+    const fallback = () => png.then((blob) => {   // no image clipboard here: download it instead
+      const u = URL.createObjectURL(blob), lnk = document.createElement('a');
+      lnk.href = u; lnk.download = 'formula.png'; document.body.appendChild(lnk); lnk.click(); lnk.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+      ui.say('This browser can\u2019t copy images, so it was saved as formula.png'); render();
+    }).catch((e) => { ui.say(e.message, true); render(); });
+    try {
+      if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        // Safari needs the ClipboardItem made right away, inside the tap, with the image still on its way
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]).then(done, fallback);
+      } else fallback();
+    } catch (_) { fallback(); }
+  }
+
   // ---------- phones: a pocket strip of the things that are fiddly on glass (copy, paste, TeX, undo, drop) ----------
   // Teenage-Engineering-ish: tiny flat keys, one orange accent, a blip per key. Double-tap the handle to fold it.
   const STRIP_KEY = 'calc-pocket-strip';
@@ -725,7 +778,7 @@
     const KEYS = [
       ['copy', 'COPY', 'Copy the top of the stack', 660],
       ['paste', 'PASTE', 'Paste from the clipboard', 880, true],
-      ['tex', 'TeX', 'Copy the top as LaTeX', 740],
+      ['tex', 'TeX', 'Copy the top as LaTeX (double-tap: as an image)', 740],
       ['undo', 'UNDO', 'Undo', 520],
       ['drop', 'DROP', 'Drop the top item', 440],
     ];
@@ -758,6 +811,11 @@
       blip(f);
       b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
       if (disp.mini) disp.feed('C-g');
+      if (k === 'tex') {   // a second tap within 380 ms copies a picture of the typeset formula instead
+        const now = Date.now();
+        if (now - (b._last || 0) < 380) { b._last = 0; blip(1110); copyFormulaImage(); return; }
+        b._last = now;
+      }
       if (k === 'copy') { disp.feed('y'); disp.feed('y'); }
       else if (k === 'paste') disp.feed('p');
       else if (k === 'tex') { const l = calc.mode.lang; calc.mode.lang = 'latex'; disp.feed('y'); disp.feed('y'); calc.mode.lang = l; }

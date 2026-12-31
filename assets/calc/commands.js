@@ -213,6 +213,7 @@
   // Vim-style too: y y copies, p pastes (precision moved to M-p; P is still π; while typing a number, p is still ±).
   prefix('y', 'yank…');
   bind('y y', 'calc-vim-yank-line', 'copy', (d) => copyTop(d));
+  bind('y i', 'calc-copy-image', 'copy image', (d) => { if (d.ui.copyImage) d.ui.copyImage(); });   // the typeset formula, as a PNG
   bind('p', 'calc-vim-put', 'paste', (d) => pasteClip(d));
   bind('M-w', 'calc-copy-as-kill', 'copy', (d) => copyTop(d));
   bind('C-y', 'calc-yank', 'yank', (d) => {
