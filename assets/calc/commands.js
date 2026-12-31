@@ -112,6 +112,24 @@
     d.ui.copy(d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t));
     d.calc.drop(1);
   });
+  const copyTop = (d) => {
+    const t = d.calc.top();
+    d.killRing.push(t);
+    const text = d.calc.mode.lang === 'latex' ? d.calc.format(t) : d.calc.exact(t);
+    d.ui.copy(text);
+    say(d, `Copied ${text}`);
+  };
+  const pasteClip = (d) => {
+    const fallback = () => {
+      if (!d.killRing.length) throw new CalcError('Nothing to yank');
+      d.calc.push(d.killRing[d.killRing.length - 1]);
+    };
+    return d.ui.paste().then((text) => (text && text.trim() ? d.calc.algebraic(text.trim()) : fallback()), fallback);
+  };
+  // Vim-style too: y y copies, y p pastes (plain p is Calc's precision command).
+  prefix('y', 'yank…');
+  bind('y y', 'calc-vim-yank-line', 'copy', (d) => copyTop(d));
+  bind('y p', 'calc-vim-put', 'paste', (d) => pasteClip(d));
   bind('M-w', 'calc-copy-as-kill', 'copy', (d) => {
     const t = d.calc.top();
     d.killRing.push(t);
