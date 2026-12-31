@@ -919,3 +919,6 @@ html:not(.skeuo) .hp-card, html.skeuo[data-palette="true-winter"] .hp-card { bac
 html.skeuo[data-palette="true-winter"] .demo-clip, html:not(.skeuo) .demo-clip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); }
 .demo-expr .katex { font-size: 1em; }   /* typeset panels: same size as the hand-set ones */
 .demo-expr .hx + .hx, .demo-expr .hx ~ .hx { margin-left: .35em; }
+
+/* a demo that opens the ? panel keeps its subtitle above it */
+html.help-open #demo-panel { z-index: 8; }

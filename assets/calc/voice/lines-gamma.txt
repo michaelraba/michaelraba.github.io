@@ -1,0 +1,10 @@
+Factorials only work on whole numbers. The gamma function fills in the gaps, and it shows up in surprising places. The shape of high-dimensional space, and how sure you can be about an A/B test.
+Honestly, I don't remember every key sequence either. So I press question mark, and ask. Gamma. It's F, G.
+Gamma of five is twenty-four. Same as four factorial. Gamma is just the factorial, shifted by one.
+But it works between the integers too. Gamma of one half, squared, is pi. Half a factorial has a pi in it.
+Here's where that matters. The volume of a ball in n dimensions. Pi to the n over two, divided by gamma of n over two, plus one. One copy of n over two feeds both.
+Graph it. The volume climbs, peaks at five dimensions, and then shrinks toward zero. In high dimensions, almost all of a cube is in its corners.
+Five dimensions, five point two six. Twenty dimensions, almost nothing.
+Now the beta function, for statistics. Question mark again. Beta. F, B is the beta distribution.
+An A/B test. A hundred and twenty sign-ups, out of a thousand. How sure are we that the real rate beats ten percent? Zero point one, a hundred and twenty-one, eight eighty-one, F, B. Then one minus that. Ninety-eight percent.
+Do this a few times, and F, G and F, B become muscle memory. Until then, there's always the question mark.

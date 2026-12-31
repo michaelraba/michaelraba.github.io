@@ -256,6 +256,7 @@
     } },
     gamma: { n: 1, f: (x) => {
       if (Number.isInteger(x) && x <= 0) throw new CalcError(`Γ(${x}) is undefined (a pole)`);
+      if (Number.isInteger(x) && x <= 171) return factorial(x - 1);   // exact: Γ(5) = 24, not 23.999999999999996
       return gamma(x);
     } },
     erf:   { n: 1, f: (x) => erf(x) },
@@ -951,6 +952,8 @@
       const r = scalarApply(n.f, n.args, ctx);
       // Symbolic mode (m s) keeps inexact results like sqrt(2) or sin(1) as formulas.
       if (!ctx.symbolic || EXACT_OPS.has(n.f) || exactResult(r)) return r;
+      // Γ(½) = √π, exactly
+      if (n.f === 'gamma' && (isNum(a, 0.5) || (a.k === 'frac' && a.n === 1 && a.d === 2))) return S(C('sqrt', V('pi')));
       // ln(1/2) = −ln 2, ln(1:4) = −ln 4: tidier symbolic answers
       if (n.f === 'ln' && isNum(a) && a.v > 0 && a.v < 1 && Number.isInteger(Math.round(1e9 / a.v) / 1e9)) return S(C('neg', C('ln', N(Math.round(1 / a.v)))));
       if (n.f === 'ln' && a.k === 'frac' && a.n === 1 && a.d > 1) return S(C('neg', C('ln', N(a.d))));

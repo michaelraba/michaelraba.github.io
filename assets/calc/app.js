@@ -1080,6 +1080,37 @@
     [0, 'One formula, from a party trick to a design decision. Symbols first, numbers last.', [],
         'One formula, from a party trick to a design decision. Symbols first, and numbers last.'],
   ];
+  // Gamma and beta: the factorial between the integers, the volume of an n-dimensional ball, and a Bayesian A/B test.
+  // It also uses the ? panel, because nobody remembers every key.
+  const GB_HEAD = 'Gamma and beta \u00b7 factorials between the integers \u00b7 balls in n dimensions \u00b7 an A/B test';
+  const GB_EXPR = () => '<div>' + hx(1, '?' + op('') + 'help') + op('') + hx(2, K('\\Gamma(5)=4!=24', '\u0393(5) = 4! = 24')) + op('') +
+      hx(3, K('\\Gamma(\\tfrac12)^2=\\pi', '\u0393(\u00bd)\u00b2 = \u03c0')) + '</div>' +
+    '<div style="margin-top:6px">' + hx(4, K('V_n=\\dfrac{\\pi^{n/2}}{\\Gamma(\\frac n2+1)}', 'V\u2099 = \u03c0^(n/2) / \u0393(n/2 + 1)')) + op('') +
+      hx(5, 'graph') + op('') + hx(6, K('V_5\\approx 5.26', 'V\u2085 \u2248 5.26')) + '</div>' +
+    '<div style="margin-top:6px">' + hx(7, '?' + op('') + 'beta') + op('') +
+      hx(8, K('P(\\text{rate}>10\\%)=1-I_{0.1}(121,\\,881)', 'P(rate > 10%) = 1 \u2212 I\u2080.\u2081(121, 881)')) + '</div>';
+  const GB = [
+    [0, 'Factorials only work on whole numbers. The gamma function fills in the gaps, and it turns up in surprising places: high-dimensional space, and A/B tests.', [],
+        'Factorials only work on whole numbers. The gamma function fills in the gaps, and it shows up in surprising places. The shape of high-dimensional space, and how sure you can be about an A/B test.'],
+    [1, 'Nobody remembers every key sequence. Press ? and ask: gamma. It\'s f g.', ['?', ...typed('gamma')],
+        'Honestly, I don\'t remember every key sequence either. So I press question mark, and ask. Gamma. It\'s F, G.', { compact: true, hold: 1500 }],
+    [2, '5 f g: \u0393(5) = 24. And 4 ! is 24 too: gamma is the factorial, shifted by one.', ['ESC', '5', 'f', 'g', '4', '!'],
+        'Gamma of five is twenty-four. Same as four factorial. Gamma is just the factorial, shifted by one.', { hold: 600 }],
+    [3, 'Between the integers too: 0.5 f g is \u221a\u03c0, and ENTER \u00d7 gives exactly \u03c0.', ['0', '.', '5', 'f', 'g', 'RET', '*'],
+        'But it works between the integers too. Gamma of one half, squared, is pi. Half a factorial has a pi in it.', { hold: 700 }],
+    [4, 'The volume of a ball in n dimensions: \u03c0^(n/2) over \u0393(n/2 + 1). One copy of n/2 feeds both.', ks("'n RET 2 / RET 1 + f g TAB P TAB ^ TAB /"),
+        'Here\'s where that matters. The volume of a ball in n dimensions. Pi to the n over two, divided by gamma of n over two, plus one. One copy of n over two feeds both.', { hold: 600 }],
+    [5, 'Graph it (g f, n from 0 to 20). It climbs, peaks at 5 dimensions, then shrinks toward 0.', ['g', 'f', 'C-u', ...typed('n, 0, 20'), 'RET'],
+        'Graph it. The volume climbs, peaks at five dimensions, and then shrinks toward zero. In high dimensions, almost all of a cube is in its corners.', { compact: true, hold: 2500 }],
+    [6, 'In 5 dimensions, 5.26. In 20, about 0.026.', ['C-g', 'RET', 's', 'l', 'C-u', ...typed('n = 5'), 'RET', 'TAB', 'RET', 's', 'l', 'C-u', ...typed('n = 20'), 'RET'],
+        'Five dimensions, five point two six. Twenty dimensions, almost nothing.', { hold: 700 }],
+    [7, 'Now beta, for statistics. ? again: beta. f B is the beta distribution.', ['?', ...typed('beta')],
+        'Now the beta function, for statistics. Question mark again. Beta. F, B is the beta distribution.', { compact: true, hold: 1500 }],
+    [8, 'A/B test: 120 sign-ups out of 1000. Is the true rate above 10%? 0.1, 121, 881, f B, then 1 swap \u2212, N: 98%.', ['ESC', '0', '.', '1', 'RET', '1', '2', '1', 'RET', '8', '8', '1', 'f', 'B', '1', 'TAB', '-', 'N'],
+        'An A/B test. A hundred and twenty sign-ups, out of a thousand. How sure are we that the real rate beats ten percent? Zero point one, a hundred and twenty-one, eight eighty-one, F, B. Then one minus that. Ninety-eight percent.', { hold: 900 }],
+    [0, 'Do it a few times and f g, f B become muscle memory. Until then, there\'s ?.', [],
+        'Do this a few times, and F, G and F, B become muscle memory. Until then, there\'s always the question mark.'],
+  ];
   // Each demo: its header, typeset expression, steps, and where its clips live (voice/<name>/<dir>NN.m4a).
   const DEMOS = {
     delta: { head: DELTA_HEAD, expr: DELTA_EXPR, steps: DELTA, dir: '' },
@@ -1092,11 +1123,12 @@
     json: { head: JSN_HEAD, expr: JSN_EXPR, steps: JSN, dir: 'json/', clipbar: true },
     download: { head: DL_HEAD, expr: DL_EXPR, steps: DL, dir: 'download/' },
     birthday: { head: BD_HEAD, expr: BD_EXPR, steps: BD, dir: 'birthday/', symbolic: true },
+    gamma: { head: GB_HEAD, expr: GB_EXPR, steps: GB, dir: 'gamma/', symbolic: true },
   };
   // Narrators; each run picks one at random. Clips: voice/<name>/01.m4a …
   // Your own narration. The five AI voices (xiaobei, xiaoni, xiaoxiao, xiaoyi, xiaoyi-heart) are still in voice/: add them back here to mix them in.
   const VOICES = ['michael'];
-  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap', "'": "' alg", DEL: 'drop' };
+  const DEMO_LABEL = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '&': '1/x', RET: 'ENTER', '^': 'y\u02e3', Q: '\u221ax', TAB: 'swap', "'": "' alg", DEL: 'drop', '!': 'n!' };
   let demoPanel = null, demoStop = false;
   let demoClip = null;   // the pretend clipboard (a string) while a demo with clipbar runs
   function showDemoClip(how) {
@@ -1305,7 +1337,15 @@
       const b = [...keypadEl.querySelectorAll('button[data-i]')].find((x) => x.textContent.trim() === label);
       if (b) lightUp(b, true);
       if (KS && KS.profile !== 'off') KS.press();
-      disp.feed(k);
+      if (helpOpen && helpEl && k !== '?') {   // the demo types into the ? panel's search box
+        const input = helpEl.querySelector('input');
+        if (k === 'ESC') closeHelp();
+        else {
+          input.value = k === 'DEL' ? input.value.slice(0, -1) : input.value + (k === 'SPC' ? ' ' : k);
+          input.dispatchEvent(new Event('input'));
+        }
+      } else if (k === '?') openHelp();
+      else disp.feed(k);
       await sleep(hold);
       if (KS && KS.profile !== 'off') KS.release();
       unlight();
@@ -1349,6 +1389,7 @@
     stackEl.removeEventListener('click', eat, true);
     stackEl.removeEventListener('pointerup', eat, true);
     document.removeEventListener('visibilitychange', onHide);
+    if (helpOpen) closeHelp();
     veil.remove();
     pk.remove();
     demoActive = false;
@@ -1403,14 +1444,14 @@
     input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeHelp(); } });
     helpEl.querySelector('.hp-x').addEventListener('click', closeHelp);
     ['pointerdown', 'click'].forEach((t) => helpEl.addEventListener(t, (ev) => ev.stopPropagation()));
-    helpOpen = true; helpBtn.classList.add('on');
+    helpOpen = true; helpBtn.classList.add('on'); document.documentElement.classList.add('help-open');
     if (KS) KS.cue('open');
     update();
-    setTimeout(() => input.focus(), 30);
+    if (!demoActive) setTimeout(() => input.focus(), 30);   // (no phone keyboard popping up during a demo)
   }
   function closeHelp() {
     if (!helpOpen) return;
-    helpOpen = false; helpBtn.classList.remove('on');
+    helpOpen = false; helpBtn.classList.remove('on'); document.documentElement.classList.remove('help-open');
     if (KS) KS.cue('close');
     if (helpEl) helpEl.remove();
     helpEl = null;
@@ -1435,7 +1476,7 @@
     w.setAttribute('aria-label', again ? 'Another demo' : 'About this calculator');
     w.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009';
     const done = demosDone();
-    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)'], ['birthday', 'Birthday paradox', 'and hash collisions', 'var(--d4)']];
+    const LIST = [['delta', 'Call delta', 'Black\u2013Scholes', 'var(--d1)'], ['stress', 'Shaft stress', 'von Mises', 'var(--d2)'], ['irr', 'IRR & bonds', 'solver, 2-D & 3-D graphs', 'var(--d3)'], ['can', 'Soda can', 'symbolic: d/dr, solve, s l', 'var(--d4)'], ['lagrange', 'Lagrange', '∇ℒ = 0, a system, s l', 'var(--d5)'], ['pme', 'Spreading front', 'nonlinear PDE, weak solution, 3-D', 'var(--d6)'], ['latex', 'LaTeX in & out', 'paste, d/dr, copy back', 'var(--d1)'], ['json', 'JSON in & out', 'stats, sort, a Markov chain', 'var(--d2)'], ['download', 'Download time', 'units: bits vs bytes', 'var(--d3)'], ['birthday', 'Birthday paradox', 'and hash collisions', 'var(--d4)'], ['gamma', 'Gamma & beta', 'n-balls, an A/B test, the ? key', 'var(--d5)']];
     const next = (LIST.find(([id]) => !done.has(id)) || [])[0];
     const btn = ([id, name, sub, color]) => {
       const seen = done.has(id), hi = again && id === next;
