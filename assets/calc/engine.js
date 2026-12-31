@@ -268,7 +268,11 @@
     log:   { n: 2, f: (x, b) => Math.log(x) / Math.log(b) },        // log(x, base)
     sin:   { n: 1, f: (x, c) => snap(Math.sin(toRad(x, c))) },
     cos:   { n: 1, f: (x, c) => snap(Math.cos(toRad(x, c))) },
-    tan:   { n: 1, f: (x, c) => snap(Math.tan(toRad(x, c))) },
+    tan:   { n: 1, f: (x, c) => {   // undefined where cos = 0 (90°, 270°, π/2 …), not 1.6e16 from rounding
+      const r = toRad(x, c);
+      if (snap(Math.cos(r)) === 0) throw new CalcError(`tan is undefined at ${c && c.angle === 'rad' ? 'odd multiples of π/2' : x + '°'} (cos = 0)`);
+      return snap(Math.tan(r));
+    } },
     asin:  { n: 1, f: (x, c) => fromRad(Math.asin(x), c) },
     acos:  { n: 1, f: (x, c) => fromRad(Math.acos(x), c) },
     atan:  { n: 1, f: (x, c) => fromRad(Math.atan(x), c) },
