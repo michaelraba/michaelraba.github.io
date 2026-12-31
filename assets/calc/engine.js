@@ -250,8 +250,14 @@
     ceil:  { n: 1, f: (x) => Math.ceil(x) },
     round: { n: 1, f: (x) => Math.round(x) },
     trunc: { n: 1, f: (x) => Math.trunc(x) },
-    fact:  { n: 1, f: (x) => factorial(x) },
-    gamma: { n: 1, f: (x) => gamma(x) },
+    fact:  { n: 1, f: (x) => {   // x! = Γ(x+1): poles at the negative integers (sin(πx) there is a hair off 0, not 0)
+      if (Number.isInteger(x) && x < 0) throw new CalcError(`${x}! is undefined (Γ has a pole at ${x + 1})`);
+      return factorial(x);
+    } },
+    gamma: { n: 1, f: (x) => {
+      if (Number.isInteger(x) && x <= 0) throw new CalcError(`Γ(${x}) is undefined (a pole)`);
+      return gamma(x);
+    } },
     erf:   { n: 1, f: (x) => erf(x) },
     erfc:  { n: 1, f: (x) => erfc(x) },
     beta:  { n: 2, f: (a, b) => beta(a, b) },
